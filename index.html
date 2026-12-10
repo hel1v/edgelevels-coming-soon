@@ -10,6 +10,14 @@
 <meta property="og:description" content="Supply and demand zones with a real reason to hold, and the reasoning behind each one.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://edgelevels.com/">
+<meta property="og:site_name" content="Edge Levels">
+<meta property="og:image" content="https://edgelevels.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Edge Levels — Only the levels that matter">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://edgelevels.com/og-image.png">
+<link rel="canonical" href="https://edgelevels.com/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/favicon-180.png">
@@ -89,6 +97,11 @@ h2{font-size:clamp(32px,4.6vw,52px);font-weight:800;letter-spacing:-.035em;line-
 .chartbox{position:relative;height:min(62vh,540px);min-height:300px;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}
 #edgeChart{position:absolute;inset:0;width:100%;height:100%}
 .bar{position:absolute;left:0;bottom:0;height:2px;background:var(--mint);width:0}
+.illus{position:absolute;left:16px;bottom:12px;font:700 10px/1 Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+.visits{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);letter-spacing:.02em;opacity:0;transition:opacity .8s}
+.visits.show{opacity:1}
+.visits i{width:6px;height:6px;border-radius:50%;background:var(--mint);opacity:.8}
+.visits b{font:700 12px/1 Manrope,sans-serif;color:var(--soft);font-variant-numeric:tabular-nums}
 
 /* final */
 .final{position:relative;margin:0 var(--pad) clamp(60px,8vw,100px);border:1px solid var(--line);border-radius:28px;overflow:hidden;text-align:center;padding:clamp(60px,9vw,110px) 24px;background:radial-gradient(ellipse at 50% 0%,rgba(var(--mint-rgb),.12),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(181,165,229,.12),transparent 55%),var(--bg2)}
@@ -99,7 +112,7 @@ h2{font-size:clamp(32px,4.6vw,52px);font-weight:800;letter-spacing:-.035em;line-
 .final .lines{position:absolute;inset:0;pointer-events:none;opacity:.5}
 
 footer{border-top:1px solid var(--line);padding:34px var(--pad) 44px;color:var(--muted);font-size:13px}
-footer .row{max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer .row{max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
 footer .risk{max-width:1180px;margin:18px auto 0;font-size:12px;line-height:1.7;color:#5f6e7e}
 
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
@@ -176,7 +189,7 @@ footer .risk{max-width:1180px;margin:18px auto 0;font-size:12px;line-height:1.7;
    <p class="verdict">Pass all five: <b>Edge Level.</b> Miss one: just a line.</p>
   </div>
  </div>
- <div class="chartbox"><canvas id="edgeChart" role="img" aria-label="Animated example of an Edge Level forming and price reacting to it"></canvas><div class="bar" id="bar"></div></div>
+ <div class="chartbox"><canvas id="edgeChart" role="img" aria-label="Animated example of an Edge Level forming and price reacting to it"></canvas><div class="bar" id="bar"></div><span class="illus">Illustrative example</span></div>
 </section>
 
 <section class="final reveal">
@@ -190,7 +203,7 @@ footer .risk{max-width:1180px;margin:18px auto 0;font-size:12px;line-height:1.7;
 </main>
 
 <footer>
- <div class="row"><span>© <span id="yr">2026</span> Edge Levels</span><span>Educational content only · Not financial advice</span></div>
+ <div class="row"><span>© <span id="yr">2026</span> Edge Levels</span><span class="visits" id="visits" hidden><i></i><span><b>0</b> visits since launch</span></span><span>Educational content only · Not financial advice</span></div>
  <p class="risk">Trading leveraged products carries a high level of risk and may not be suitable for all investors. Nothing on this site or our channel is a recommendation to buy or sell. Past performance does not guarantee future results.</p>
 </footer>
 
@@ -292,6 +305,20 @@ function fit(cv){const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.c
  addEventListener('resize',render);document.fonts&&document.fonts.ready.then(render);
  ui();render();
 })();
+
+/* discreet visit counter (one count per browser per day) */
+(async()=>{const el=document.getElementById('visits');if(!el)return;
+ try{let last=0;try{last=+localStorage.getItem('el_visit')||0}catch(e){}
+  const fresh=Date.now()-last>864e5;
+  const r=await fetch('/api/visits',{method:fresh?'POST':'GET',cache:'no-store'});if(!r.ok)return;
+  if(fresh){try{localStorage.setItem('el_visit',String(Date.now()))}catch(e){}}
+  const d=await r.json();if(!d.public||!d.count)return;
+  el.querySelector('b').textContent=Number(d.count).toLocaleString('en-US');el.hidden=false;requestAnimationFrame(()=>el.classList.add('show'));
+ }catch(e){}})();
 </script>
+<!-- Cloudflare Web Analytics: only needed if the domain is NOT proxied by Cloudflare (grey cloud).
+     Paste your token and remove the comment marks.
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "PASTE_TOKEN_HERE"}'></script>
+-->
 </body>
 </html>
