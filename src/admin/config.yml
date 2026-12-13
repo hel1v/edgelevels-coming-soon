@@ -10,6 +10,15 @@ display_url: https://edgelevels.com
 logo_url: /favicon.svg
 publish_mode: simple
 
+# Global media folder (required by the CMS). Level images are saved next to
+# each level's index.md instead, because the collection overrides this.
+media_folder: src/files/uploads
+public_folder: /files/uploads
+media_libraries:
+  default:
+    config:
+      slugify_filename: true
+
 collections:
   - name: levels
     label: Levels

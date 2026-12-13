@@ -341,7 +341,7 @@ def load_level(folder):
         fail(folder, f'"youtube" not recognised: {fm.get("youtube")} (paste the video link or its 11-character id)')
 
     folder_path = os.path.join(CONTENT, folder)
-    chart = str(fm.get("chart") or "chart.png").strip()
+    chart = str(fm.get("chart") or "chart.png").strip().removeprefix("./")
     L["download"] = None
     if not os.path.isfile(os.path.join(folder_path, chart)):
         url = tv_image(fm.get("chart_url"))
@@ -358,12 +358,12 @@ def load_level(folder):
             fail(folder, f'chart image "{chart}" not found in the folder (or set "chart_url")')
     L["chart"] = chart
     L["chart_size"] = img_size(BytesIO(L["download"][1]) if L["download"] else os.path.join(folder_path, chart))
-    thumb = str(fm.get("thumb") or "").strip()
+    thumb = str(fm.get("thumb") or "").strip().removeprefix("./")
     if thumb and not os.path.isfile(os.path.join(folder_path, thumb)):
         fail(folder, f'thumb image "{thumb}" not found in the folder')
     L["thumb"] = thumb or chart
     L["thumb_size"] = img_size(os.path.join(folder_path, thumb)) if thumb else L["chart_size"]
-    after = str(fm.get("chart_after") or "").strip()
+    after = str(fm.get("chart_after") or "").strip().removeprefix("./")
     if after and not os.path.isfile(os.path.join(folder_path, after)):
         fail(folder, f'chart_after image "{after}" not found in the folder')
     L["chart_after"] = after
