@@ -579,7 +579,7 @@ section[id]{scroll-margin-top:84px}
 
 /* ===== phones: compact hero, chart band under the buttons ===== */
 @media(max-width:700px){
- .hero{min-height:100vh;min-height:100svh;place-items:start center;align-content:start;padding:104px 20px 40px}
+ .hero{min-height:100vh;min-height:100svh;place-items:start center;align-content:start;padding:104px 20px 250px}
  .hero .logo-big{display:none}
  .hero h1{margin-top:28px}
  .hero::before{background:radial-gradient(ellipse 95% 34% at 50% 26%,rgba(9,14,23,.9) 0%,rgba(9,14,23,.55) 62%,rgba(9,14,23,0) 100%),linear-gradient(rgba(9,14,23,.75),transparent 12%)}
@@ -650,3 +650,12 @@ a.lcard:hover .lthumb img,a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 .lesson-body .lfig .zoom-hint{top:12px;right:12px;bottom:auto}
 .lesson-body figcaption{margin-top:9px;font-size:13.5px;line-height:1.5;color:var(--muted);text-align:center}
 .lesson-body .lfig{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+/* phones: once lessons exist, Lessons takes the YouTube button's place in the top bar */
+@media(max-width:480px){
+ .top.has-lessons .nav .yt{display:none}
+ .top.has-lessons .nav .hide-xs{display:inline}
+}
+@media(max-width:375px){
+ .top.has-lessons .brand span{display:none}
+}
+@media(max-width:360px){.top.has-lessons .nav>a[href="/levels"]{display:inline}.top.has-lessons .nav{gap:12px}}

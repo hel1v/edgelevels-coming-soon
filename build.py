@@ -514,7 +514,10 @@ LESSONS_LIVE = [0]
 def chrome(page):
     nav = '<a href="/lessons" class="hide-xs">Lessons</a>' if LESSONS_LIVE[0] else ""
     foot = '<a href="/lessons">Lessons</a>' if LESSONS_LIVE[0] else ""
-    page = page.replace("{{TOPBAR}}", partial("topbar.html").replace("{{LESSONS_NAV}}", nav))
+    top = partial("topbar.html").replace("{{LESSONS_NAV}}", nav)
+    if LESSONS_LIVE[0]:
+        top = top.replace('<header class="top"', '<header class="top has-lessons"', 1)
+    page = page.replace("{{TOPBAR}}", top)
     page = page.replace("{{FOOTER}}", partial("footer.html").replace("{{LESSONS_FOOT}}", foot))
     page = re.sub(r"\{\{SIGNUP:(\w+)\}\}", lambda m: partial("signup.html").replace("{{LOC}}", m.group(1)), page)
     page = page.replace("{{YOUTUBE_URL}}", esc(CFG["youtube_url"]))
