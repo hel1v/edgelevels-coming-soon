@@ -7,7 +7,7 @@ published: 2026-12-13 20:30
 youtube: ''
 cover: 5-target-hit.png
 minutes: ''
-draft: true
+draft: false
 ---
 ## Start with the Daily
 
@@ -62,7 +62,7 @@ On December 9 a 4H candle reached 1.0886. The level was triggered.
 
 ![EURUSD H4 on December 10: the target is hit](5-target-hit.png)
 
-Price pushed into the zone, up to about 1.0898, well short of the invalidation at 1.0929. Then the sellers showed up. One candle on December 9 dropped almost to 1.0815 and snapped right back, the kind of move that shakes people out of a good trade. The plan didn't change. On December 10 price sold off and reached the target at 1.0790.
+Price pushed into the zone, up to about 1.0898, well short of the invalidation at 1.0929. Then the sellers showed up. One candle on December 9 dropped almost to 1.0815 and snapped right back. That was the round number at 1.0800 doing its job: buyers defended it and rejected the move before price could get there. It is the moment you are tempted to take the profit and leave. But the round number was not the plan. The target was 1.0790, and nothing had happened at the zone to change the idea. The plan didn't change. On December 10 price sold off and reached the target at 1.0790.
 
 ![Close-up: the return to the zone and the drop to the target](zoom-trigger.png)
 
