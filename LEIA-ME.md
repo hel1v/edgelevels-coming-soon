@@ -104,6 +104,16 @@ Depois, **apague as 3 pastas de exemplo** em `content/levels/` (as que começam 
 
 ---
 
+## Melhorias futuras (anotadas, não feitas)
+
+- [ ] **Proteger `/email/`** com senha ou endereço difícil de adivinhar. Hoje qualquer um com o link vê o rascunho (só tem conteúdo já publicado).
+- [ ] **Coração / like nas análises**: precisa de contador no servidor (Railway + volume). Vale quando houver tráfego.
+- [ ] **E-mail automático ao publicar**: Kit pago (automação por RSS usando `/levels/feed.xml`) ou GitHub Action chamando a API do Kit.
+- [ ] **PDF da checklist**: versão clara para imprimir e botão clicável "See this week's levels".
+- [ ] **Credibilidade / Sobre**: a definir.
+
+---
+
 ## Referência
 
 **Status de uma análise**
