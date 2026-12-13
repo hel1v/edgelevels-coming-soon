@@ -108,9 +108,27 @@ Depois, **apague as 3 pastas de exemplo** em `content/levels/` (as que começam 
 
 - [ ] **Proteger `/email/`** com senha ou endereço difícil de adivinhar. Hoje qualquer um com o link vê o rascunho (só tem conteúdo já publicado).
 - [ ] **Coração / like nas análises**: precisa de contador no servidor (Railway + volume). Vale quando houver tráfego.
+- [ ] **Login "Entrar com GitHub" no admin** (serviço de login no Cloudflare Workers); hoje é por token.
 - [ ] **E-mail automático ao publicar**: Kit pago (automação por RSS usando `/levels/feed.xml`) ou GitHub Action chamando a API do Kit.
 - [ ] **PDF da checklist**: versão clara para imprimir e botão clicável "See this week's levels".
 - [ ] **Credibilidade / Sobre**: a definir.
+
+---
+
+## Próximas fases (ordem combinada)
+
+1. **Lições** (agora, 1 por semana, junto com o vídeo do YouTube). São o que traz tráfego do Google.
+2. **Nota da zona S/A/B**: começa manual, como um campo no admin.
+3. **Alertas automáticos**: TradingView (plano Essential ou acima + 2FA) → webhook no Railway → atualiza o status no GitHub. Triggered automático; Worked/Failed com confirmação.
+4. **Painel de tendência**: dados diários de preço; perto da fase paga.
+5. **E-mail por análise** (Kit Creator, RSS ou API): opt-in "cada análise" por etiqueta; domingo continua sendo o principal.
+
+Princípio para a fase paga: o que é grátis hoje continua grátis. O pago traz coisas novas, e os primeiros inscritos ganham preço de fundador.
+
+## Busca (feito em 13/12/2026)
+
+- Google Search Console: domínio verificado (registro TXT no Cloudflare; **não apague**) e sitemap enviado.
+- Bing Webmaster Tools: importar do Search Console (pendente: login do Helivelton).
 
 ---
 
