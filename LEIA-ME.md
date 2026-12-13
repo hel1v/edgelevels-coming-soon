@@ -135,7 +135,7 @@ Nunca edite o raciocínio original: mudanças entram no **Log**, com data.
 
 **Vídeos do canal**: a home puxa sozinha os 3 vídeos mais recentes (sem Shorts) a cada deploy. Para fixar vídeos: `config.json` → `"youtube_pinned": ["ID1","ID2"]`.
 
-**Sem o admin**: copie `content/levels/_template`, renomeie (ex. `2026-12-14-eurusd-h4`), coloque o `chart.png` e preencha o `index.md`. Suba a pasta em `content/levels/` pelo GitHub.
+**Sem o admin**: copie `content/_level-template`, renomeie (ex. `2026-12-14-eurusd-h4`), coloque o `chart.png` e preencha o `index.md`. Suba a pasta em `content/levels/` pelo GitHub.
 
 **Prévia no PC**: abra `Site Em Breve/edgelevels-v1-preview/index.html` (não suba essa pasta). Os arquivos de `src/` são modelos e aparecem brancos se abertos direto.
 
