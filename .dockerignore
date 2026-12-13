@@ -1,1 +1,6 @@
 .git
+public
+__pycache__
+*.pyc
+LEIA-ME.md
+email-templates

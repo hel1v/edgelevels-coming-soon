@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD}}
+</head>
+<body class="sub level-page" data-level="{{SLUG}}">
+{{TOPBAR}}
+<main class="lvpage">
+ <div class="crumbrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/levels">All levels</a><span aria-hidden="true">/</span><b aria-current="page">{{CRUMB}}</b></nav><a class="back" href="/levels" data-back hidden>← Back</a></div>
+ {{DETAIL}}
+ <section class="strip" id="signup">
+  <div class="strip-text">
+   <div class="eyebrow">Weekly email</div>
+   <h2 class="h3">Get the levels every Sunday.</h2>
+   <p>Start with the free 5-check checklist. Then the week's levels land in your inbox every Sunday, before they show up here.</p>
+  </div>
+  {{SIGNUP:level}}
+ </section>
+ {{MORE}}
+</main>
+{{FOOTER}}
+<div class="modal" id="modal" hidden>
+ <div class="modal-bg" data-close></div>
+ <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalLabel">
+  <div class="modal-bar">
+   <div class="modal-id"><b id="modalLabel"></b><span class="chip" id="modalStatus"></span></div>
+   <div class="modal-nav">
+    <button class="ctl" data-step="-1" aria-label="Previous level"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg></button>
+    <button class="ctl" data-step="1" aria-label="Next level"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    <button class="ctl modal-x" data-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+   </div>
+  </div>
+  <div class="modal-scroll">
+   <div class="modal-body" id="modalBody"></div>
+   <div class="modal-signup"><p><b>Get the levels every Sunday.</b> Early access when the platform opens.</p>{{SIGNUP:modal}}</div>
+  </div>
+ </div>
+</div>
+{{LEVEL_DATA}}
+<script src="/assets/site.js?v={{JS_V}}"></script>
+</body>
+</html>

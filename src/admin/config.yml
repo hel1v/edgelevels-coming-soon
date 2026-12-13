@@ -1,0 +1,95 @@
+# Edge Levels admin (Sveltia CMS). Every "Publish" becomes a commit on GitHub,
+# and Railway rebuilds the site in 1-2 minutes.
+backend:
+  name: github
+  repo: hel1v/edgelevels-coming-soon
+  branch: main
+
+site_url: https://edgelevels.com
+display_url: https://edgelevels.com
+logo_url: /favicon.svg
+publish_mode: simple
+
+collections:
+  - name: levels
+    label: Levels
+    label_singular: Level
+    folder: content/levels
+    path: "{{slug}}/index"
+    media_folder: ""
+    public_folder: ""
+    create: true
+    delete: true
+    slug: "{{year}}-{{month}}-{{day}}-{{symbol}}-{{timeframe}}"
+    identifier_field: symbol
+    summary: "{{symbol}} {{timeframe}} · {{direction}} · {{status}} · {{published}}"
+    sortable_fields: [published, symbol, status]
+    editor:
+      preview: false
+    fields:
+      - { name: symbol, label: Symbol, widget: string, hint: "EURUSD, XAUUSD, GBPJPY..." }
+      - name: timeframe
+        label: Timeframe
+        widget: select
+        options: [M15, M30, H1, H4, D1, W1]
+        default: H4
+      - name: published
+        label: Published (UTC)
+        widget: datetime
+        format: "YYYY-MM-DD HH:mm"
+        picker_utc: true
+      - name: direction
+        label: Direction
+        widget: select
+        options:
+          - { label: "Long (demand)", value: long }
+          - { label: "Short (supply)", value: short }
+      - name: status
+        label: Status
+        widget: select
+        default: active
+        options:
+          - { label: "Active: waiting for price", value: active }
+          - { label: "Triggered: price reached the zone", value: triggered }
+          - { label: "Worked: target before invalidation", value: worked }
+          - { label: "Failed: hit the invalidation", value: failed }
+          - { label: "Cancelled: lost its reason before the touch", value: cancelled }
+          - { label: "Expired: never came back in time", value: expired }
+      - name: zone
+        label: Zone
+        widget: object
+        fields:
+          - { name: top, label: Top, widget: string, pattern: ['^[0-9]+(\.[0-9]+)?$', 'Number only, e.g. 1.0842'] }
+          - { name: bottom, label: Bottom, widget: string, pattern: ['^[0-9]+(\.[0-9]+)?$', 'Number only, e.g. 1.0815'] }
+      - { name: invalidation, label: "Invalidation (stop)", widget: string, pattern: ['^[0-9]+(\.[0-9]+)?$', 'Number only'], hint: "Below the zone for a long, above it for a short." }
+      - { name: target, label: Target, widget: string, pattern: ['^[0-9]+(\.[0-9]+)?$', 'Number only'], hint: "The site refuses anything under 1:2 risk to reward." }
+      - { name: entry, label: "Entry (optional)", widget: string, required: false, pattern: ['^[0-9]+(\.[0-9]+)?$', 'Number only'], hint: "Leave empty: zone top for a long, zone bottom for a short." }
+      - name: criteria
+        label: "The five checks (all five are required)"
+        widget: object
+        fields:
+          - { name: imbalance, label: "Price left with force (imbalance)", widget: boolean, default: false }
+          - { name: structure_break, label: "It broke structure", widget: boolean, default: false }
+          - { name: fresh, label: "It's still fresh", widget: boolean, default: false }
+          - { name: daily_aligned, label: "The Daily agrees", widget: boolean, default: false }
+          - { name: clear_invalidation, label: "Clear invalidation", widget: boolean, default: false }
+      - { name: summary, label: "Summary (card + Google)", widget: text, hint: "One line, under 220 characters." }
+      - { name: chart, label: "Chart image", widget: image, required: false, hint: "Drag the print here. Or leave empty and paste a TradingView link below." }
+      - { name: chart_url, label: "Or: TradingView snapshot link", widget: string, required: false, hint: "e.g. https://www.tradingview.com/x/AbCd1234/" }
+      - { name: thumb, label: "Card thumbnail (optional)", widget: image, required: false, hint: "A clean crop of the zone. Empty = uses the chart." }
+      - { name: youtube, label: "YouTube video (optional)", widget: string, required: false, hint: "Video link or 11-character id." }
+      - { name: chart_after, label: "How it played out (optional image)", widget: image, required: false }
+      - name: updates
+        label: "Log (never edit the reasoning; add updates here)"
+        widget: list
+        required: false
+        summary: "{{date}} · {{status}} · {{note}}"
+        fields:
+          - { name: date, label: Date (UTC), widget: datetime, format: "YYYY-MM-DD HH:mm", picker_utc: true }
+          - name: status
+            label: Status
+            widget: select
+            options: [triggered, worked, failed, cancelled, expired]
+          - { name: note, label: Note, widget: string }
+      - { name: draft, label: "Draft (hidden from the site)", widget: boolean, default: false }
+      - { name: body, label: "The reasoning", widget: markdown }

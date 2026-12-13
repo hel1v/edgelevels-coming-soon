@@ -1,5 +1,3 @@
-instance/
-.env
-*.sqlite3
-*.db
+public/
 __pycache__/
+*.pyc

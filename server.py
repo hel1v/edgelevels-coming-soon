@@ -1,47 +1,16 @@
-"""Edge Levels coming-soon server: static files + a small visit counter.
+"""Edge Levels web server: serves the static site that build.py writes to ./public.
 
-Serves ./public and stores the visit count in /data/visits.json (Railway volume).
-Env vars:
-  PORT            port to listen on (Railway sets it)
-  COUNTER_DIR     folder for visits.json (default /data)
-  COUNTER_PUBLIC  "0" hides the counter on the page; the count keeps running
+/levels/eurusd-h4-2026-12-14 is served from public/levels/eurusd-h4-2026-12-14/index.html
+without a redirect. Unknown paths get public/404.html with a real 404 status.
+Env: PORT (Railway sets it).
 """
-import json
+import mimetypes
 import os
-import threading
-import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlsplit
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(BASE, "public")
-DATA_DIR = os.environ.get("COUNTER_DIR", "/data")
-if not (os.path.isdir(DATA_DIR) and os.access(DATA_DIR, os.W_OK)):
-    print(f"WARNING: {DATA_DIR} is not a writable volume; the visit count will reset on every deploy.", flush=True)
-    DATA_DIR = BASE
-COUNT_FILE = os.path.join(DATA_DIR, "visits.json")
-PUBLIC = os.environ.get("COUNTER_PUBLIC", "1") != "0"
-COOLDOWN = 30 * 60  # one increment per IP every 30 min
-
-lock = threading.Lock()
-recent = {}
-
-
-def load_count():
-    try:
-        with open(COUNT_FILE) as f:
-            return int(json.load(f).get("count", 0))
-    except (OSError, ValueError):
-        return 0
-
-
-count = load_count()
-
-
-def save_count(n):
-    tmp = COUNT_FILE + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"count": n}, f)
-    os.replace(tmp, COUNT_FILE)
+mimetypes.add_type("text/yaml", ".yml")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -52,72 +21,61 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
-        path = self.path.split("?", 1)[0]
-        if path in ("/", "/index.html") or path.startswith("/api/"):
+        path = urlsplit(self.path).path
+        if path.endswith((".html", "/", ".yml")) or "." not in path.rsplit("/", 1)[-1] or path.startswith("/admin"):
             self.send_header("Cache-Control", "no-cache")
+        elif "?v=" in self.path or path.startswith("/assets/"):
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
         else:
             self.send_header("Cache-Control", "public, max-age=86400")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
         super().end_headers()
 
     def list_directory(self, path):
         self.send_error(404)
         return None
 
-    def send_json(self, code, obj):
-        body = json.dumps(obj).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+    def resolve(self):
+        """Map the request to a file inside ROOT, or None."""
+        path = unquote(urlsplit(self.path).path)
+        if ".." in path:
+            return None
+        fs = os.path.join(ROOT, path.lstrip("/"))
+        if os.path.isdir(fs):
+            fs = os.path.join(fs, "index.html")
+        return fs if os.path.isfile(fs) else None
+
+    def send_404(self, head_only=False):
+        body = b"Not found"
+        page = os.path.join(ROOT, "404.html")
+        if os.path.isfile(page):
+            with open(page, "rb") as f:
+                body = f.read()
+        self.send_response(404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if not head_only:
+            self.wfile.write(body)
 
-    def client_ip(self):
-        fwd = self.headers.get("X-Forwarded-For", "")
-        return fwd.split(",")[0].strip() or self.client_address[0]
+    def route(self, head_only):
+        fs = self.resolve()
+        if not fs:
+            return self.send_404(head_only)
+        query = urlsplit(self.path).query
+        self.path = "/" + os.path.relpath(fs, ROOT).replace(os.sep, "/") + ("?" + query if query else "")
+        return super().do_HEAD() if head_only else super().do_GET()
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
-        if path == "/api/visits":
-            return self.send_json(200, {"count": count, "public": PUBLIC})
-        if path.startswith("/api/"):
-            return self.send_json(404, {"error": "not found"})
-        if not os.path.isfile(self.translate_path(path)):
-            self.path = "/index.html"
-        return super().do_GET()
+        return self.route(False)
 
     def do_HEAD(self):
-        path = self.path.split("?", 1)[0]
-        if not os.path.isfile(self.translate_path(path)):
-            self.path = "/index.html"
-        return super().do_HEAD()
-
-    def do_POST(self):
-        global count
-        if self.path.split("?", 1)[0] != "/api/visits":
-            return self.send_json(404, {"error": "not found"})
-        length = min(int(self.headers.get("Content-Length") or 0), 1024)
-        if length:
-            self.rfile.read(length)
-        ip, now = self.client_ip(), time.time()
-        with lock:
-            if now - recent.get(ip, 0) > COOLDOWN:
-                recent[ip] = now
-                count += 1
-                try:
-                    save_count(count)
-                except OSError as e:
-                    print(f"Could not save visit count: {e}", flush=True)
-                if len(recent) > 20000:
-                    cutoff = now - COOLDOWN
-                    for k in [k for k, t in recent.items() if t < cutoff]:
-                        del recent[k]
-            current = count
-        return self.send_json(200, {"count": current, "public": PUBLIC})
+        return self.route(True)
 
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))
-    print(f"Edge Levels on :{port} — counter file {COUNT_FILE} — public={PUBLIC}", flush=True)
+    print(f"Edge Levels on :{port}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

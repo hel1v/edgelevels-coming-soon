@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD}}
+<style>
+.em{max-width:860px;margin:0 auto;padding:clamp(30px,5vw,60px) var(--pad) 0}
+.em h1{font-size:clamp(30px,4vw,42px);letter-spacing:-.035em}
+.em .meta{margin-top:8px;color:var(--muted);font-size:14px}
+.em-steps{margin:22px 0 0 20px;color:var(--soft);font-size:15px;display:grid;gap:6px}
+.em-field{margin-top:22px;display:grid;gap:8px}
+.em-field label{font:800 11px/1 Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.em-row{display:flex;gap:10px;align-items:center}
+.em-row output{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:15px}
+.em-paper{margin-top:22px;background:#fff;color:#1d2733;border-radius:14px;padding:34px 38px;font:400 16px/1.6 'DM Sans',Arial,sans-serif}
+.em-paper h2,.em-paper h3{font-family:Manrope,Arial,sans-serif;color:#0d1420}
+.em-paper img{display:block}
+.em-tools{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+.em textarea{width:100%;min-height:220px;margin-top:10px;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--soft);font:13px/1.5 ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body class="sub">
+{{TOPBAR}}
+<main class="em">
+ <div class="eyebrow">Weekly email draft</div>
+ <h1>This Sunday's email, ready to paste.</h1>
+ <p class="meta">Built {{BUILT}} from the last 7 days · {{COUNTS}} · This page is unlisted and not indexed.</p>
+ <ol class="em-steps">
+  <li>In Kit, create a new <b>Broadcast</b> to all subscribers.</li>
+  <li>Copy the subject and the preview text below into Kit.</li>
+  <li>Click <b>Copy email</b> and paste it into the Kit editor. Check it, then schedule it for Sunday.</li>
+ </ol>
+ <div class="em-field"><label>Subject</label><div class="em-row"><output id="subj">{{SUBJECT}}</output><button class="btn ghost sm" data-copy="subj">Copy</button></div></div>
+ <div class="em-field"><label>Preview text</label><div class="em-row"><output id="pre">{{PREHEADER}}</output><button class="btn ghost sm" data-copy="pre">Copy</button></div></div>
+ <div class="em-tools"><button class="btn primary sm" id="copyHtml">Copy email</button><button class="btn ghost sm" id="copyText">Copy plain text</button></div>
+ <div class="em-paper" id="paper">{{EMAIL_HTML}}</div>
+ <details style="margin-top:18px"><summary style="cursor:pointer;color:var(--soft)">Plain-text version</summary><textarea id="plain" readonly>{{EMAIL_TEXT}}</textarea></details>
+</main>
+{{FOOTER}}
+<script src="/assets/site.js?v={{JS_V}}"></script>
+<script>
+(()=>{
+ const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1600)};
+ const copyText=async(txt,b)=>{try{await navigator.clipboard.writeText(txt)}catch(e){const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}flash(b,'Copied')};
+ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copyText(document.getElementById(b.dataset.copy).textContent,b)));
+ document.getElementById('copyText').addEventListener('click',e=>copyText(document.getElementById('plain').value,e.currentTarget));
+ document.getElementById('copyHtml').addEventListener('click',async e=>{
+  const b=e.currentTarget,html=document.getElementById('paper').innerHTML,txt=document.getElementById('plain').value;
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);flash(b,'Copied')}
+  catch(err){const r=document.createRange();r.selectNodeContents(document.getElementById('paper'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();flash(b,'Copied')}
+ });
+})();
+</script>
+</body>
+</html>

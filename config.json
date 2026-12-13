@@ -1,0 +1,16 @@
+{
+  "site_url": "https://edgelevels.com",
+  "contact_email": "hello@edgelevels.com",
+  "markets": "Forex · Indices · Gold",
+  "timeframes": "H1 to Daily",
+  "youtube_url": "https://www.youtube.com/@EdgeLevels?sub_confirmation=1",
+  "youtube_channel_id": "UCc96RjQLQUj9_qG2ZMMAzJQ",
+  "youtube_videos": 3,
+  "youtube_skip_shorts": true,
+  "youtube_pinned": [],
+  "kit_form_action": "https://app.kit.com/forms/10327020/subscriptions",
+  "umami_website_id": "cf3384fc-0244-4766-8276-1b0c5048aa95",
+  "home_latest_count": 12,
+  "scoreboard_min_closed": 5,
+  "tracking_since": "December 2026"
+}

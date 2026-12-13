@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD}}
+</head>
+<body class="sub">
+{{TOPBAR}}
+<main>
+<section class="page-head">
+ <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><b aria-current="page">All levels</b></nav>
+ <div class="eyebrow">Track record</div>
+ <h1 class="h1-sm">Every level.<br><span class="muted-t">Including the ones that failed.</span></h1>
+ <p class="intro">Forex, indices and gold, {{TIMEFRAMES}}. Each zone is published before price gets there, with the reasoning written down. The outcome is added later and nothing gets deleted.</p>
+ {{SCOREBOARD}}
+</section>
+
+<section class="archive {{HAS_LEVELS}}" id="all">
+ <div class="filters" role="group" aria-label="Filter levels" data-filter-for="grid">
+  <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Worked</button><button class="fchip" data-filter="failed">Failed</button><button class="fchip" data-filter="closed">Cancelled / expired</button>
+ </div>
+ <div class="grid" id="grid" data-stagger>{{CARDS}}<div class="card empty filter-empty" hidden><h3>Nothing here yet.</h3><p>No levels with this status so far.</p></div></div>
+</section>
+
+<section class="how" id="how">
+ <div class="how-text">
+  <div class="eyebrow">How we track</div>
+  <h2 class="h3">The rules are fixed before the trade.</h2>
+  <p>A level only gets published if it passes all five checks and offers at least 1:2 risk to reward. Entry is the edge of the zone, invalidation is just beyond it, and the target is set on publication. From there, price decides the status.</p>
+  <ol class="five">
+   <li><b>Price left with force.</b> A sharp move away from the zone, fast enough to leave an imbalance behind.</li>
+   <li><b>It broke structure.</b> The move took out the last swing.</li>
+   <li><b>It's still fresh.</b> Price hasn't been back since.</li>
+   <li><b>The higher timeframe agrees.</b> The Daily trend points the same way.</li>
+   <li><b>You know where you're wrong.</b> A clear invalidation just beyond the zone.</li>
+  </ol>
+ </div>
+ <ul class="status-list">{{STATUS_LIST}}</ul>
+</section>
+
+<section class="strip" id="signup">
+ <div class="strip-text">
+  <div class="eyebrow">Weekly email</div>
+  <h2 class="h3">Get the levels every Sunday.</h2>
+  <p>Start with the free 5-check checklist. Then the week's levels land in your inbox every Sunday, before they show up here.</p>
+ </div>
+ {{SIGNUP:archive}}
+</section>
+</main>
+{{FOOTER}}
+<div class="modal" id="modal" hidden>
+ <div class="modal-bg" data-close></div>
+ <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalLabel">
+  <div class="modal-bar">
+   <div class="modal-id"><b id="modalLabel"></b><span class="chip" id="modalStatus"></span></div>
+   <div class="modal-nav">
+    <button class="ctl" data-step="-1" aria-label="Previous level"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg></button>
+    <button class="ctl" data-step="1" aria-label="Next level"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    <button class="ctl modal-x" data-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+   </div>
+  </div>
+  <div class="modal-scroll">
+   <div class="modal-body" id="modalBody"></div>
+   <div class="modal-signup"><p><b>Get the levels every Sunday.</b> Early access when the platform opens.</p>{{SIGNUP:modal}}</div>
+  </div>
+ </div>
+</div>
+{{LEVEL_DATA}}
+<script src="/assets/site.js?v={{JS_V}}"></script>
+</body>
+</html>

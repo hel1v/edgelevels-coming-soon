@@ -1,0 +1,770 @@
+#!/usr/bin/env python3
+"""Edge Levels site builder.
+
+Reads every content/levels/<folder>/index.md (+ its images) and writes the
+whole static site to ./public:
+
+  public/index.html                     home with the Latest Levels rail
+  public/levels/index.html              every level, wins and losses
+  public/levels/<slug>/index.html       one page per level (shareable, indexable)
+  public/sitemap.xml, robots.txt, 404.html
+
+  python build.py              production build (drafts are skipped)
+  PREVIEW=1 python build.py    also builds levels marked draft: true
+
+Any error in an analysis file stops the build with a clear message, so a
+broken file never reaches the live site.
+"""
+import datetime as dt
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from io import BytesIO
+
+import markdown
+import yaml
+
+try:
+    from PIL import Image
+except ImportError:  # sizes are optional
+    Image = None
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(ROOT, "src")
+CONTENT = os.path.join(ROOT, "content", "levels")
+OUT = os.path.join(ROOT, "public")
+PREVIEW = os.environ.get("PREVIEW", "").strip() == "1"
+
+with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
+    CFG = json.load(f)
+SITE = CFG["site_url"].rstrip("/")
+
+STATUSES = {
+    "active": ("Active", "Published. Waiting for price to reach the zone."),
+    "triggered": ("Triggered", "Price reached the zone. The idea is live."),
+    "worked": ("Worked", "The target was reached before the invalidation."),
+    "failed": ("Failed", "Price reached the zone, then hit the invalidation."),
+    "cancelled": ("Cancelled", "The idea lost its reason before price reached the zone."),
+    "expired": ("Expired", "Price never came back to the zone in time."),
+}
+GROUP = {"active": "active", "triggered": "active", "worked": "worked", "failed": "failed",
+         "cancelled": "closed", "expired": "closed"}
+CRITERIA = [
+    ("imbalance", "Price left with force"),
+    ("structure_break", "It broke structure"),
+    ("fresh", "It's still fresh"),
+    ("daily_aligned", "The higher timeframe agrees"),
+    ("clear_invalidation", "You know where you're wrong"),
+]
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+errors = []
+esc = html.escape
+
+
+# ---------------------------------------------------------------- helpers
+def fail(folder, msg):
+    errors.append(f"  content/levels/{folder}/index.md: {msg}")
+
+
+def truthy(v):
+    return str(v).strip().lower() in ("true", "yes", "1", "y")
+
+
+def parse_date(s):
+    s = str(s).strip().replace("T", " ").rstrip("Z").replace(" UTC", "")
+    s = re.sub(r"[+-]00:?00$", "", s)
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d"):
+        try:
+            return dt.datetime.strptime(s, fmt), fmt != "%Y-%m-%d"
+        except ValueError:
+            pass
+    raise ValueError(f'invalid date "{s}" (use 2026-12-14 or 2026-12-14 08:00)')
+
+
+def nice_date(d, with_time=False):
+    s = f"{MONTHS[d.month - 1]} {d.day}, {d.year}"
+    return s + (f" · {d:%H:%M} UTC" if with_time else "")
+
+
+def decimals(s):
+    s = str(s).strip()
+    return len(s.split(".")[1]) if "." in s else 0
+
+
+def num(s, field, folder):
+    try:
+        return float(str(s).strip().replace(",", ""))
+    except ValueError:
+        fail(folder, f'"{field}" must be a number, got "{s}"')
+        return 0.0
+
+
+def youtube_id(v):
+    v = str(v or "").strip()
+    if not v:
+        return ""
+    m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/|live/)([A-Za-z0-9_-]{11})", v)
+    if m:
+        return m.group(1)
+    return v if re.fullmatch(r"[A-Za-z0-9_-]{11}", v) else ""
+
+
+def img_size(path):
+    if not Image:
+        return None
+    try:
+        with Image.open(path) as im:
+            return im.size
+    except Exception:
+        return None
+
+
+UA = {"User-Agent": "Mozilla/5.0 (EdgeLevels site build)"}
+
+
+def fetch(url, timeout=12):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+            return r.read(), None
+    except Exception as e:  # network is optional for most of the build
+        return None, str(e)
+
+
+def tv_image(v):
+    """TradingView snapshot link (tradingview.com/x/AbC123/) or a direct image URL -> image URL."""
+    v = str(v or "").strip()
+    if not v:
+        return ""
+    m = re.search(r"tradingview\.com/x/([A-Za-z0-9]+)", v)
+    if m:
+        i = m.group(1)
+        return f"https://s3.tradingview.com/snapshots/{i[0].lower()}/{i}.png"
+    return v if re.match(r"^https://.+\.(png|jpe?g|webp)(\?.*)?$", v, re.I) else ""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def is_short(vid):
+    try:
+        op = urllib.request.build_opener(_NoRedirect)
+        r = op.open(urllib.request.Request(f"https://www.youtube.com/shorts/{vid}", headers=UA, method="HEAD"), timeout=6)
+        return r.status == 200
+    except Exception:
+        return False
+
+
+def youtube_videos():
+    """Latest channel videos from the public RSS feed. Never breaks the build."""
+    want = int(CFG.get("youtube_videos", 3))
+    pinned = [youtube_id(v) for v in CFG.get("youtube_pinned") or [] if youtube_id(v)]
+    vids = [{"id": v, "title": "", "date": None} for v in pinned]
+    cid = CFG.get("youtube_channel_id", "").strip()
+    if cid and len(vids) < want:
+        data, err = fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}")
+        if err:
+            print(f"Note: YouTube feed not reachable ({err}); the videos section shows the channel link only.")
+        else:
+            ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+            try:
+                for e in ET.fromstring(data).findall("a:entry", ns)[:15]:
+                    vid = e.findtext("yt:videoId", "", ns)
+                    if not vid or vid in pinned:
+                        continue
+                    if CFG.get("youtube_skip_shorts", True) and is_short(vid):
+                        continue
+                    pub = e.findtext("a:published", "", ns)[:10]
+                    d = dt.datetime.strptime(pub, "%Y-%m-%d") if pub else None
+                    vids.append({"id": vid, "title": e.findtext("a:title", "", ns), "date": d})
+                    if len(vids) >= want:
+                        break
+            except ET.ParseError as e:
+                print(f"Note: YouTube feed could not be read ({e}).")
+    return vids[:want]
+
+
+def videos_html(vids):
+    yt = esc(CFG["youtube_url"])
+    if not vids:
+        return f'''<a class="vcard vcta" href="{yt}" target="_blank" rel="noopener" data-yt-loc="videos">
+ <span class="vplay"><svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="14" fill="#ED939E"/><path d="M27 15v18l16-9z" fill="#fff"/></svg></span>
+ <h3>Market breakdowns, 1-minute levels and lessons.</h3><p>New videos every week on the channel.</p></a>'''
+    out = []
+    for v in vids:
+        title = esc(v["title"]) if v["title"] else "Watch on YouTube"
+        date = f'<time>{nice_date(v["date"])}</time>' if v["date"] else ""
+        out.append(f'''<a class="vcard" href="https://www.youtube.com/watch?v={v["id"]}" target="_blank" rel="noopener" data-yt-loc="videos">
+ <div class="vthumb"><img src="https://i.ytimg.com/vi/{v["id"]}/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="vplay"><svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="14" fill="#ED939E"/><path d="M27 15v18l16-9z" fill="#fff"/></svg></span></div>
+ <h3>{title}</h3>{date}</a>''')
+    return "".join(out)
+
+
+def ticker(levels):
+    out = []
+    for L in levels[:2]:
+        out.append(f'<a class="tick" href="{L["url"]}" data-slug="{L["slug"]}"><span class="tdot st-{L["status"]}-t"></span>'
+                   f'<b>{esc(L["symbol"])} {esc(L["tf"])}</b><span class="tdir">{L["dir"].title()}</span><span class="st-{L["status"]}-t">{STATUSES[L["status"]][0]}</span>'
+                   + (f'<span class="ago">target hit · 1:{L["rr"]}</span>' if L["status"] == "worked"
+                      else f'<span class="ago">invalidated · −1R</span>' if L["status"] == "failed"
+                      else f'<span class="ago" data-time="{L["date"]:%Y-%m-%dT%H:%M:00Z}">{nice_date(L["date"])}</span>') + '</a>')
+    return ('<div class="ticker">' + "".join(out) + "</div>") if out else ""
+
+
+def email_preview(levels):
+    rows = levels[:3]
+    sample = not rows
+    if sample:
+        rows = [{"symbol": "EURUSD", "tf": "H4", "dir": "long", "zone_word": "demand", "status": "active"},
+                {"symbol": "XAUUSD", "tf": "H1", "dir": "short", "zone_word": "supply", "status": "active"},
+                {"symbol": "GBPJPY", "tf": "H4", "dir": "long", "zone_word": "demand", "status": "worked"}]
+    li = "".join(
+        f'<li><span class="sym">{esc(r["symbol"])}</span><span class="tf">{esc(r["tf"])}</span>'
+        f'<span class="dir {r["dir"]}">{"▲" if r["dir"] == "long" else "▼"}<em> {r["zone_word"].title()}</em></span>{chip(r["status"])}</li>' for r in rows)
+    names = ", ".join(r["symbol"] for r in rows)
+    return f'''<div class="mail" aria-hidden="true">
+ <div class="mail-top"><span class="mail-av"><svg viewBox="8 4 48 56"><path d="M16 10v43M32 6v52M48 13v40" stroke="#06100c" stroke-width="4" stroke-linecap="round"/><rect x="10" y="25" width="12" height="19" rx="2" fill="#06100c"/><rect x="26" y="15" width="12" height="25" rx="2" fill="#06100c"/><rect x="42" y="30" width="12" height="14" rx="2" fill="#06100c"/></svg></span>
+  <div><b>Edge Levels</b><span>Sunday, 08:00</span></div>{'<em>Example</em>' if sample else ""}</div>
+ <p class="mail-subj">This week's levels: {esc(names)}</p>
+ <p class="mail-line">The zones worth watching this week, and how last week's played out.</p>
+ <ul class="mail-list">{li}</ul>
+ <p class="mail-foot">Full reasoning for each level inside · 3 min read</p>
+</div>'''
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def write(rel, text):
+    path = os.path.join(OUT, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def asset_version(name):
+    with open(os.path.join(SRC, "assets", name), "rb") as f:
+        return hashlib.md5(f.read()).hexdigest()[:8]
+
+
+# ---------------------------------------------------------------- load levels
+def load_level(folder):
+    path = os.path.join(CONTENT, folder, "index.md")
+    raw = read(path).lstrip("﻿")
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", raw, re.S)
+    if not m:
+        fail(folder, "missing the --- header block at the top")
+        return None
+    try:
+        fm = yaml.load(m.group(1), Loader=yaml.BaseLoader) or {}
+    except yaml.YAMLError as e:
+        fail(folder, f"header is not valid (check indentation and colons): {e}")
+        return None
+    draft = truthy(fm.get("draft", "false"))
+    if draft and not PREVIEW:
+        return None
+    n_err = len(errors)
+
+    for key in ("symbol", "timeframe", "published", "direction", "status", "zone",
+                "invalidation", "target", "summary"):
+        if not fm.get(key):
+            fail(folder, f'missing "{key}"')
+    if len(errors) > n_err:
+        return None
+
+    L = {"folder": folder, "draft": draft}
+    L["symbol"] = str(fm["symbol"]).strip().upper()
+    L["tf"] = str(fm["timeframe"]).strip().upper()
+    try:
+        L["date"], L["has_time"] = parse_date(fm["published"])
+    except ValueError as e:
+        fail(folder, f'"published": {e}')
+        return None
+
+    L["dir"] = str(fm["direction"]).strip().lower()
+    if L["dir"] not in ("long", "short"):
+        fail(folder, '"direction" must be long or short')
+    L["status"] = str(fm["status"]).strip().lower()
+    if L["status"] not in STATUSES:
+        fail(folder, f'"status" must be one of: {", ".join(STATUSES)}')
+
+    zone = fm.get("zone")
+    if not isinstance(zone, dict) or "top" not in zone or "bottom" not in zone:
+        fail(folder, '"zone" needs "top" and "bottom"')
+        return None
+    raw_nums = [zone["top"], zone["bottom"], fm["invalidation"], fm["target"]] + ([fm["entry"]] if fm.get("entry") else [])
+    dp = max(decimals(x) for x in raw_nums)
+    top, bot = num(zone["top"], "zone.top", folder), num(zone["bottom"], "zone.bottom", folder)
+    inv, tgt = num(fm["invalidation"], "invalidation", folder), num(fm["target"], "target", folder)
+    if top <= bot:
+        fail(folder, "zone top must be above zone bottom")
+    long_ = L["dir"] == "long"
+    entry = num(fm["entry"], "entry", folder) if fm.get("entry") else (top if long_ else bot)
+    if long_ and not (inv < bot and tgt > top):
+        fail(folder, "for a long: invalidation goes below the zone and target above it")
+    if not long_ and not (inv > top and tgt < bot):
+        fail(folder, "for a short: invalidation goes above the zone and target below it")
+    risk, reward = abs(entry - inv), abs(tgt - entry)
+    rr = reward / risk if risk else 0
+    if round(rr, 6) < 2:
+        fail(folder, f"risk:reward is 1:{rr:.2f}. Edge Levels need at least 1:2")
+    fmt = lambda v: f"{v:,.{dp}f}"
+    L.update(top=fmt(top), bottom=fmt(bot), inv=fmt(inv), target=fmt(tgt), entry=fmt(entry), rr=f"{rr:.1f}")
+
+    crit = fm.get("criteria") or {}
+    missing = [label for key, label in CRITERIA if not truthy(crit.get(key, "false"))]
+    if missing:
+        fail(folder, "an Edge Level must pass all 5 checks. Not passing: " + "; ".join(missing))
+
+    L["summary"] = " ".join(str(fm["summary"]).split())
+    if len(L["summary"]) > 220:
+        fail(folder, f'"summary" is {len(L["summary"])} characters; keep it under 220')
+    L["zone_word"] = "demand" if long_ else "supply"
+    L["title"] = str(fm.get("title") or f'{L["symbol"]} {L["tf"]} {L["zone_word"]} zone').strip()
+    L["slug"] = (str(fm.get("slug") or "").strip().lower()
+                 or f'{L["symbol"]}-{L["tf"]}-{L["date"]:%Y-%m-%d}'.lower())
+    L["slug"] = re.sub(r"[^a-z0-9-]+", "-", L["slug"]).strip("-")
+    L["url"] = f'/levels/{L["slug"]}'
+    L["yt"] = youtube_id(fm.get("youtube"))
+    if fm.get("youtube") and not L["yt"]:
+        fail(folder, f'"youtube" not recognised: {fm.get("youtube")} (paste the video link or its 11-character id)')
+
+    folder_path = os.path.join(CONTENT, folder)
+    chart = str(fm.get("chart") or "chart.png").strip()
+    L["download"] = None
+    if not os.path.isfile(os.path.join(folder_path, chart)):
+        url = tv_image(fm.get("chart_url"))
+        if fm.get("chart_url") and not url:
+            fail(folder, f'"chart_url" not recognised: {fm.get("chart_url")}')
+        elif url:
+            data, err = fetch(url)
+            if err:
+                fail(folder, f"could not download chart_url ({err})")
+            else:
+                chart = "chart" + (os.path.splitext(url.split("?")[0])[1] or ".png")
+                L["download"] = (chart, data)
+        else:
+            fail(folder, f'chart image "{chart}" not found in the folder (or set "chart_url")')
+    L["chart"] = chart
+    L["chart_size"] = img_size(BytesIO(L["download"][1]) if L["download"] else os.path.join(folder_path, chart))
+    thumb = str(fm.get("thumb") or "").strip()
+    if thumb and not os.path.isfile(os.path.join(folder_path, thumb)):
+        fail(folder, f'thumb image "{thumb}" not found in the folder')
+    L["thumb"] = thumb or chart
+    L["thumb_size"] = img_size(os.path.join(folder_path, thumb)) if thumb else L["chart_size"]
+    after = str(fm.get("chart_after") or "").strip()
+    if after and not os.path.isfile(os.path.join(folder_path, after)):
+        fail(folder, f'chart_after image "{after}" not found in the folder')
+    L["chart_after"] = after
+    L["chart_after_size"] = img_size(os.path.join(folder_path, after)) if after else None
+
+    ups = []
+    for i, u in enumerate(fm.get("updates") or []):
+        if not isinstance(u, dict) or not u.get("date"):
+            fail(folder, f"update #{i + 1} needs a date")
+            continue
+        try:
+            d, t = parse_date(u["date"])
+        except ValueError as e:
+            fail(folder, f"update #{i + 1}: {e}")
+            continue
+        st = str(u.get("status") or "").strip().lower()
+        if st and st not in STATUSES:
+            fail(folder, f'update #{i + 1}: status "{st}" is not valid')
+        ups.append({"date": d, "has_time": t, "status": st, "note": " ".join(str(u.get("note") or "").split())})
+    L["updates"] = sorted(ups, key=lambda u: u["date"])
+    L["lead"] = ""
+    hit = next((u for u in L["updates"] if u["status"] in ("triggered", "worked", "failed")), None)
+    if hit and hit["date"] > L["date"]:
+        hrs = (hit["date"] - L["date"]).total_seconds() / 3600
+        span = f"{round(hrs)} hour{'s' if round(hrs) != 1 else ''}" if hrs < 36 else f"{round(hrs / 24)} days"
+        L["lead"] = f"Published {span} before price reached the zone"
+
+    L["body"] = markdown.markdown(m.group(2).strip(), extensions=["extra", "sane_lists"])
+    L["files"] = [n for n in os.listdir(folder_path) if n != "index.md" and not n.startswith(".")
+                  and os.path.isfile(os.path.join(folder_path, n))]
+    return None if len(errors) > n_err else L
+
+
+# ---------------------------------------------------------------- render
+def partial(name):
+    return read(os.path.join(SRC, "partials", name))
+
+
+def head(title, desc, canonical, og_image, og_type="website", extra=""):
+    h = partial("head.html")
+    analytics = ""
+    if CFG.get("umami_website_id"):
+        analytics = (f'<script defer src="https://cloud.umami.is/script.js" '
+                     f'data-website-id="{esc(CFG["umami_website_id"])}"></script>')
+    rep = {
+        "{{TITLE}}": esc(title), "{{DESC}}": esc(desc), "{{CANONICAL}}": esc(canonical),
+        "{{OG_IMAGE}}": esc(og_image), "{{OG_TYPE}}": og_type, "{{ANALYTICS}}": analytics,
+        "{{EL_CONFIG}}": json.dumps({"kitAction": CFG.get("kit_form_action", "").strip()}),
+        "{{CSS_V}}": asset_version("site.css"), "{{JS_V}}": asset_version("site.js"),
+        "{{EXTRA}}": extra,
+    }
+    for k, v in rep.items():
+        h = h.replace(k, v)
+    return h
+
+
+def chrome(page):
+    page = page.replace("{{TOPBAR}}", partial("topbar.html")).replace("{{FOOTER}}", partial("footer.html"))
+    page = re.sub(r"\{\{SIGNUP:(\w+)\}\}", lambda m: partial("signup.html").replace("{{LOC}}", m.group(1)), page)
+    page = page.replace("{{YOUTUBE_URL}}", esc(CFG["youtube_url"]))
+    page = page.replace("{{MARKETS}}", esc(CFG.get("markets", ""))).replace("{{TIMEFRAMES}}", esc(CFG.get("timeframes", "")))
+    page = page.replace("{{CONTACT_EMAIL}}", esc(CFG.get("contact_email", "")))
+    page = page.replace("{{JS_V}}", asset_version("site.js"))
+    return page
+
+
+def chip(status):
+    label, tip = STATUSES[status]
+    return f'<span class="chip st-{status}" title="{esc(tip)}"><i></i>{label}</span>'
+
+
+def dir_tag(L):
+    arrow = "▲" if L["dir"] == "long" else "▼"
+    return f'<span class="dir {L["dir"]}">{arrow} {L["dir"].title()}</span>'
+
+
+def img_tag(src, alt, size, cls="", lazy=True):
+    wh = f' width="{size[0]}" height="{size[1]}"' if size else ""
+    ld = ' loading="lazy" decoding="async"' if lazy else ""
+    src = urllib.parse.quote(src, safe="/:?=&%")
+    return f'<img src="{esc(src)}" alt="{esc(alt)}"{wh}{ld}{(" class=" + chr(34) + cls + chr(34)) if cls else ""}>'
+
+
+def card(L):
+    draft = '<span class="draft-tag">Draft</span>' if L["draft"] else ""
+    return f'''<a class="card" href="{L["url"]}" data-slug="{L["slug"]}" data-group="{GROUP[L["status"]]}">
+ <div class="card-top"><span class="sym">{esc(L["symbol"])}</span><span class="tf">{esc(L["tf"])}</span>{draft}{chip(L["status"])}</div>
+ <div class="card-meta">{dir_tag(L)}<span>{nice_date(L["date"])}</span></div>
+ <div class="thumb">{img_tag(f'{L["url"]}/{L["thumb"]}', f'{L["symbol"]} {L["tf"]} chart', L["thumb_size"])}</div>{('<p class="lead-t">' + L["lead"] + '</p>') if L["lead"] else ""}
+ <div class="card-foot"><span>Zone <b>{L["bottom"]} – {L["top"]}</b></span><span>RR <b>1:{L["rr"]}</b></span></div>
+</a>'''
+
+
+def detail(L, standalone):
+    h = "h1" if standalone else "h2"
+    abs_url = SITE + L["url"]
+    checks = "".join(
+        f'<li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{esc(label)}</li>'
+        for _, label in CRITERIA)
+    video = ""
+    if L["yt"]:
+        video = f'''<section class="lv-sec"><h3>The breakdown on YouTube</h3>
+ <button class="yt-lite" data-yt="{L["yt"]}" data-level="{L["slug"]}" aria-label="Play the video breakdown">
+  <img src="https://i.ytimg.com/vi/{L["yt"]}/hqdefault.jpg" alt="" loading="lazy">
+  <span class="yt-play"><svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="14" fill="#ED939E"/><path d="M27 15v18l16-9z" fill="#fff"/></svg></span>
+ </button></section>'''
+    after = ""
+    if L["chart_after"]:
+        after = f'''<section class="lv-sec"><h3>How it played out</h3>
+ <figure class="lv-chart zoomable" tabindex="0" role="button" aria-label="Open the chart full screen">{img_tag(f'{L["url"]}/{L["chart_after"]}', f'{L["symbol"]} {L["tf"]} chart after the level played out', L["chart_after_size"])}</figure></section>'''
+    log = [f'<li><time>{nice_date(L["date"], L["has_time"])}</time>{chip("active")}<span>Level published.</span></li>']
+    for u in L["updates"]:
+        log.append(f'<li><time>{nice_date(u["date"], u["has_time"])}</time>{chip(u["status"]) if u["status"] else ""}<span>{esc(u["note"])}</span></li>')
+    label, tip = STATUSES[L["status"]]
+    return f'''<article class="lv" data-slug="{L["slug"]}">
+ <header class="lv-head">
+  <div class="lv-kicker">{dir_tag(L)}<span>{L["zone_word"].title()} zone</span><span>Published {nice_date(L["date"], L["has_time"])}</span></div>
+  <div class="lv-titlerow"><{h} class="lv-title">{esc(L["symbol"])} <b>{esc(L["tf"])}</b></{h}>{chip(L["status"])}</div>
+  <p class="lv-summary">{esc(L["summary"])}</p>
+ </header>
+ <figure class="lv-chart zoomable" tabindex="0" role="button" aria-label="Open the chart full screen">{img_tag(f'{L["url"]}/{L["chart"]}', f'{L["symbol"]} {L["tf"]} {L["zone_word"]} zone chart', L["chart_size"], lazy=False)}<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/></svg>Zoom</span></figure>
+ <dl class="lv-nums">
+  <div><dt>Zone</dt><dd>{L["bottom"]} – {L["top"]}</dd></div>
+  <div><dt>Invalidation</dt><dd class="red">{L["inv"]}</dd></div>
+  <div><dt>Target</dt><dd class="mint">{L["target"]}</dd></div>
+  <div><dt>Risk : reward</dt><dd>1 : {L["rr"]}</dd></div>
+ </dl>
+ <p class="lv-status-note">{chip(L["status"])} {esc(tip)}{(' <b class="lead-t">' + L["lead"] + '.</b>') if L["lead"] else ""}</p>
+ <section class="lv-sec"><h3>Why it's an Edge Level</h3><ul class="lv-checks">{checks}</ul></section>
+ <section class="lv-sec lv-body"><h3>The reasoning</h3>{L["body"]}</section>
+ {video}
+ {after}
+ <section class="lv-sec"><h3>Log</h3><ol class="lv-log">{"".join(log)}</ol>
+  <p class="lv-fine">The original reasoning is never edited. Changes are added to this log with their date.</p></section>
+ <div class="lv-share"><button class="btn ghost sm copy-link" data-url="{abs_url}" data-title="{esc(L["title"])}" data-level="{L["slug"]}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M5 8l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L8.5 11.5M11 8l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5L7.5 4.5"/></svg><span>Copy link</span></button></div>
+ <p class="lv-risk">Educational example of a method, not a trade instruction. Levels and outcomes are hypothetical and do not represent live trading results.</p>
+</article>'''
+
+
+def scoreboard(levels, link=True, note=False):
+    closed = sum(1 for L in levels if L["status"] in ("worked", "failed"))
+    if not levels or closed < int(CFG.get("scoreboard_min_closed", 5)):
+        if note:
+            return (f'<p class="score-note">Tracking since <b>{esc(CFG.get("tracking_since", ""))}</b>. '
+                    f'The scoreboard appears after {int(CFG.get("scoreboard_min_closed", 5))} closed levels, wins and losses counted.</p>')
+        return ""
+    n = len(levels)
+    c = {g: sum(1 for L in levels if GROUP[L["status"]] == g) for g in ("active", "worked", "failed")}
+    return (f'<div class="score"><span class="sc"><b>{n}</b> level{"s" if n != 1 else ""} published</span>'
+            f'<span class="sc st-active-t"><b>{c["active"]}</b> active</span>'
+            f'<span class="sc st-worked-t"><b>{c["worked"]}</b> worked</span>'
+            f'<span class="sc st-failed-t"><b>{c["failed"]}</b> failed</span>'
+            + (f'<a class="sc-link" href="/levels#how">How we track →</a>' if link else "") + '</div>')
+
+
+CHECK_TIPS = {
+    "imbalance": "A sharp move away from the zone, fast enough to leave an imbalance behind.",
+    "structure_break": "The move took out the last swing high or low.",
+    "fresh": "Price hasn't been back to the zone since.",
+    "daily_aligned": "The Daily trend points the same way.",
+    "clear_invalidation": "A clear invalidation just beyond the zone. If price closes through, the idea is dead.",
+}
+
+
+def checks_row():
+    items = "".join(
+        f'<button class="ck" type="button" aria-describedby="tip-{k}"><i>0{n}</i>{esc(label)}'
+        f'<span class="ck-tip" role="tooltip" id="tip-{k}">{esc(CHECK_TIPS[k])}</span></button>'
+        for n, (k, label) in enumerate(CRITERIA, 1))
+    return (f'<div class="checks reveal"><p class="checks-lead"><b>Every Edge Level passes 5 checks</b> and offers at least 1:2.</p>'
+            f'<div class="checks-row">{items}</div><a class="sc-link" href="/levels#how">How we track →</a></div>')
+
+
+def data_blob(levels):
+    data = {L["slug"]: {"url": L["url"], "title": f'{L["title"]} · {nice_date(L["date"])} | Edge Levels',
+                        "label": f'{L["symbol"]} {L["tf"]}', "status": L["status"], "statusLabel": STATUSES[L["status"]][0],
+                        "html": detail(L, False)} for L in levels}
+    return '<script type="application/json" id="level-data">' + json.dumps(data).replace("</", "<\\/") + "</script>"
+
+
+def rss(levels):
+    items = []
+    for L in [l for l in levels if not l["draft"]][:30]:
+        items.append(f"""  <item>
+   <title>{esc(page_title(L))}</title>
+   <link>{SITE}{L["url"]}</link>
+   <guid isPermaLink="true">{SITE}{L["url"]}</guid>
+   <pubDate>{L["date"]:%a, %d %b %Y %H:%M:00} +0000</pubDate>
+   <description>{esc(L["summary"])}</description>
+  </item>""")
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+ <channel>
+  <title>Edge Levels</title>
+  <link>{SITE}/levels</link>
+  <atom:link href="{SITE}/levels/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>Supply and demand levels marked before the move. Wins and losses stay up.</description>
+  <language>en</language>
+{chr(10).join(items)}
+ </channel>
+</rss>
+"""
+
+
+def weekly_email(levels):
+    """A ready-to-paste draft of the Sunday email, built from the last 7 days."""
+    now = dt.datetime.utcnow()
+    since = now - dt.timedelta(days=7)
+    fresh = [L for L in levels if L["date"] >= since]
+    moved = [L for L in levels if L not in fresh and any(u["date"] >= since for u in L["updates"])]
+    utm = "?utm_source=newsletter&utm_medium=email&utm_campaign=weekly-" + now.strftime("%Y-%m-%d")
+    names = ", ".join(dict.fromkeys(L["symbol"] for L in fresh)) or "no new zones"
+    subject = f"This week's levels: {names}"
+    pre = (f"{len(fresh)} new level{'s' if len(fresh) != 1 else ''}"
+           + (f" + how {len(moved)} from before played out" if moved else "") + ". Marked before the move.")
+    h, t = [], []
+    a = lambda txt, href: f'<a href="{href}" style="color:#0f9f77;font-weight:700">{txt}</a>'
+    h.append('<p>Hi,</p><p>Here are this week\'s Edge Levels. Every one passed the 5 checks and offers at least 1:2. '
+             'The full reasoning is one click away.</p>')
+    t.append("Hi,\n\nHere are this week's Edge Levels. Every one passed the 5 checks and offers at least 1:2. The full reasoning is one click away.\n")
+    if fresh:
+        h.append('<h2 style="font-size:20px;margin:28px 0 8px">New this week</h2>')
+        t.append("NEW THIS WEEK\n")
+        for L in fresh:
+            link = SITE + L["url"] + utm
+            arrow = "▲" if L["dir"] == "long" else "▼"
+            h.append(f'<h3 style="font-size:17px;margin:22px 0 6px">{arrow} {esc(L["symbol"])} {esc(L["tf"])} · {L["dir"].title()} ({L["zone_word"]})</h3>'
+                     f'<p style="margin:0 0 8px"><a href="{link}"><img src="{SITE}{L["url"]}/{L["chart"]}" alt="{esc(L["symbol"])} chart" width="560" style="max-width:100%;border-radius:8px"></a></p>'
+                     f'<p style="margin:0 0 6px"><strong>Zone</strong> {L["bottom"]} – {L["top"]} · <strong>Invalidation</strong> {L["inv"]} · '
+                     f'<strong>Target</strong> {L["target"]} · <strong>RR</strong> 1:{L["rr"]}</p>'
+                     f'<p style="margin:0 0 6px">{esc(L["summary"])}</p><p style="margin:0">{a("Read the reasoning →", link)}</p>')
+            t.append(f"{arrow} {L['symbol']} {L['tf']} · {L['dir'].title()} ({L['zone_word']})\n"
+                     f"Zone {L['bottom']} – {L['top']} · Invalidation {L['inv']} · Target {L['target']} · RR 1:{L['rr']}\n"
+                     f"{L['summary']}\nRead the reasoning: {link}\n")
+    if moved:
+        h.append('<h2 style="font-size:20px;margin:30px 0 8px">How earlier levels played out</h2><ul>')
+        t.append("HOW EARLIER LEVELS PLAYED OUT\n")
+        for L in moved:
+            u = [x for x in L["updates"] if x["date"] >= since][-1]
+            st = STATUSES[u["status"] or L["status"]][0]
+            link = SITE + L["url"] + utm
+            h.append(f'<li style="margin:6px 0"><strong>{esc(L["symbol"])} {esc(L["tf"])}</strong>: {st}. {esc(u["note"])} {a("See it", link)}</li>')
+            t.append(f"- {L['symbol']} {L['tf']}: {st}. {u['note']} {link}")
+        h.append("</ul>")
+    if not fresh and not moved:
+        h.append("<p><em>No levels in the last 7 days yet. Publish this week's levels, then reload this page.</em></p>")
+    h.append(f'<p style="margin-top:28px">All levels, wins and losses: {a("edgelevels.com/levels", SITE + "/levels" + utm)}</p>'
+             f'<p style="font-size:12px;color:#6b7785;margin-top:24px">Educational content only. Not a recommendation to buy or sell. '
+             f'Trading leveraged products carries a high risk of loss.</p>')
+    t.append(f"\nAll levels, wins and losses: {SITE}/levels{utm}\n\nEducational content only. Not a recommendation to buy or sell. Trading leveraged products carries a high risk of loss.")
+    return subject, pre, "".join(h), "\n".join(t), len(fresh), len(moved)
+
+
+def page_title(L):
+    return f'{L["title"]} · {nice_date(L["date"])} | Edge Levels'
+
+
+# ---------------------------------------------------------------- build
+def main():
+    if not os.path.isdir(CONTENT):
+        os.makedirs(CONTENT)
+    levels, seen = [], {}
+    for folder in sorted(os.listdir(CONTENT)):
+        if folder.startswith(("_", ".")) or not os.path.isfile(os.path.join(CONTENT, folder, "index.md")):
+            continue
+        L = load_level(folder)
+        if not L:
+            continue
+        if L["slug"] in seen:
+            fail(folder, f'same link as "{seen[L["slug"]]}" ({L["url"]}). Add a different "slug:"')
+            continue
+        seen[L["slug"]] = folder
+        levels.append(L)
+
+    if errors:
+        print("\nBUILD STOPPED: fix these and upload again (the live site was not changed):\n", file=sys.stderr)
+        print("\n".join(errors), file=sys.stderr)
+        sys.exit(1)
+
+    levels.sort(key=lambda L: L["date"], reverse=True)
+
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(OUT)
+    shutil.copytree(os.path.join(SRC, "assets"), os.path.join(OUT, "assets"))
+    for name in os.listdir(SRC):
+        p = os.path.join(SRC, name)
+        if os.path.isfile(p) and not name.endswith(".html"):
+            shutil.copy2(p, OUT)
+    if os.path.isdir(os.path.join(SRC, "files")):
+        shutil.copytree(os.path.join(SRC, "files"), os.path.join(OUT, "files"))
+    if os.path.isdir(os.path.join(SRC, "admin")):
+        shutil.copytree(os.path.join(SRC, "admin"), os.path.join(OUT, "admin"))
+
+    og_default = SITE + "/og-image.png"
+    empty = partial("empty.html")
+
+    # home
+    latest = levels[: int(CFG.get("home_latest_count", 12))]
+    home = read(os.path.join(SRC, "index.html"))
+    home = home.replace("{{HEAD}}", head("Edge Levels — Only the levels that matter",
+                                         "Supply and demand zones marked before the move, with the reasoning written down and the result added after. Wins and losses stay up.",
+                                         SITE + "/", og_default))
+    home = home.replace("{{SCOREBOARD}}", scoreboard(levels, link=False))
+    home = home.replace("{{CARDS}}", "".join(card(L) for L in latest) if latest else empty)
+    home = home.replace("{{HAS_LEVELS}}", "has-levels" if latest else "no-levels")
+    home = home.replace("{{LEVEL_DATA}}", data_blob(latest))
+    home = home.replace("{{TICKER}}", ticker(levels))
+    home = home.replace("{{CHECKS}}", checks_row())
+    home = home.replace("{{EMAIL_PREVIEW}}", email_preview(levels))
+    home = home.replace("{{VIDEOS}}", videos_html(youtube_videos()))
+    write("index.html", chrome(home))
+
+    # archive
+    arch = read(os.path.join(SRC, "levels.html"))
+    arch = arch.replace("{{HEAD}}", head("All levels — wins and losses | Edge Levels",
+                                         "Every Edge Level we have published, with the reasoning and what happened next. The ones that failed stay up too.",
+                                         SITE + "/levels", og_default))
+    arch = arch.replace("{{SCOREBOARD}}", scoreboard(levels, note=True))
+    arch = arch.replace("{{CARDS}}", "".join(card(L) for L in levels) if levels else empty)
+    arch = arch.replace("{{STATUS_LIST}}", "".join(
+        f'<li>{chip(k)}<span>{esc(v[1])}</span></li>' for k, v in STATUSES.items()))
+    arch = arch.replace("{{HAS_LEVELS}}", "has-levels" if levels else "no-levels")
+    arch = arch.replace("{{LEVEL_DATA}}", data_blob(levels))
+    write("levels/index.html", chrome(arch))
+
+    # level pages
+    tpl = read(os.path.join(SRC, "level.html"))
+    for L in levels:
+        others = [o for o in levels if o is not L][:3]
+        ld = {"@context": "https://schema.org", "@type": "Article", "headline": page_title(L),
+              "description": L["summary"], "datePublished": L["date"].strftime("%Y-%m-%dT%H:%M:00Z"),
+              "image": SITE + L["url"] + "/" + L["chart"], "url": SITE + L["url"],
+              "author": {"@type": "Organization", "name": "Edge Levels", "url": SITE},
+              "publisher": {"@type": "Organization", "name": "Edge Levels", "url": SITE}}
+        if L["updates"]:
+            ld["dateModified"] = L["updates"][-1]["date"].strftime("%Y-%m-%dT%H:%M:00Z")
+        extra = ('<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + "</script>"
+                 + ('<meta name="robots" content="noindex">' if L["draft"] else ""))
+        p = tpl.replace("{{HEAD}}", head(page_title(L), L["summary"], SITE + L["url"],
+                                         SITE + L["url"] + "/" + L["chart"], "article", extra))
+        p = p.replace("{{DETAIL}}", detail(L, True)).replace("{{SLUG}}", L["slug"]).replace("{{CRUMB}}", esc(f'{L["symbol"]} {L["tf"]}'))
+        p = p.replace("{{MORE}}", ('<section class="more-levels"><div class="eyebrow">More levels</div><div class="grid" data-stagger>'
+                                   + "".join(card(o) for o in others) + '</div><a class="more" href="/levels">See all levels →</a></section>')
+                      if others else "")
+        p = p.replace("{{LEVEL_DATA}}", data_blob(others))
+        write(f'levels/{L["slug"]}/index.html', chrome(p))
+        for name in L["files"]:
+            shutil.copy2(os.path.join(CONTENT, L["folder"], name), os.path.join(OUT, "levels", L["slug"], name))
+        if L["download"]:
+            with open(os.path.join(OUT, "levels", L["slug"], L["download"][0]), "wb") as f:
+                f.write(L["download"][1])
+
+    # privacy
+    pv = read(os.path.join(SRC, "privacy.html")).replace("{{HEAD}}", head("Privacy Policy | Edge Levels",
+        "How Edge Levels handles your email address and site statistics.", SITE + "/privacy", og_default))
+    pv = pv.replace("{{UPDATED}}", nice_date(dt.datetime.utcnow()))
+    write("privacy/index.html", chrome(pv))
+
+    # thank-you page after the email is confirmed (Kit redirects here)
+    wl = read(os.path.join(SRC, "welcome.html")).replace("{{HEAD}}", head("You're in | Edge Levels",
+        "Your Edge Level checklist.", SITE + "/welcome", og_default, extra='<meta name="robots" content="noindex">'))
+    write("welcome/index.html", chrome(wl))
+
+    # rss
+    write("levels/feed.xml", rss(levels))
+
+    # weekly email draft (unlisted, not indexed)
+    subj, pre, html_body, text_body, n_new, n_moved = weekly_email(levels)
+    em = read(os.path.join(SRC, "email.html")).replace("{{HEAD}}", head("Weekly email draft | Edge Levels", "Draft",
+        SITE + "/email/", og_default, extra='<meta name="robots" content="noindex,nofollow">'))
+    em = (em.replace("{{SUBJECT}}", esc(subj)).replace("{{PREHEADER}}", esc(pre)).replace("{{EMAIL_HTML}}", html_body)
+          .replace("{{EMAIL_TEXT}}", esc(text_body)).replace("{{COUNTS}}", f"{n_new} new · {n_moved} updated")
+          .replace("{{BUILT}}", nice_date(dt.datetime.utcnow(), True)))
+    write("email/index.html", chrome(em))
+
+    # 404
+    nf = read(os.path.join(SRC, "404.html")).replace("{{HEAD}}", head("Page not found | Edge Levels",
+                                                                       "This page doesn't exist.", SITE + "/", og_default,
+                                                                       extra='<meta name="robots" content="noindex">'))
+    write("404.html", chrome(nf))
+
+    # sitemap + robots
+    today = dt.date.today().isoformat()
+    urls = [(SITE + "/", today), (SITE + "/levels", today), (SITE + "/privacy", today)]
+    urls += [(SITE + L["url"], (L["updates"][-1]["date"] if L["updates"] else L["date"]).date().isoformat())
+             for L in levels if not L["draft"]]
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+          + "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls) + "</urlset>\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /email/\n\nSitemap: {SITE}/sitemap.xml\n")
+
+    drafts = sum(1 for L in levels if L["draft"])
+    print(f"Built {len(levels)} level(s){f' ({drafts} draft, preview mode)' if drafts else ''} -> public/")
+    if not CFG.get("kit_form_action"):
+        print("Note: kit_form_action is empty in config.json, so the email forms are not connected yet.")
+    elif not re.match(r"^https://[a-z0-9.-]+/forms/\d+/subscriptions/?$", CFG["kit_form_action"].strip()):
+        errors.append("  config.json: kit_form_action should look like https://app.kit.com/forms/1234567/subscriptions")
+        print("\n".join(errors), file=sys.stderr); sys.exit(1)
+    if not CFG.get("umami_website_id"):
+        print("Note: umami_website_id is empty in config.json, so analytics is off.")
+
+
+if __name__ == "__main__":
+    main()
