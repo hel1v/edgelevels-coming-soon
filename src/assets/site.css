@@ -576,3 +576,18 @@ section[id]{scroll-margin-top:84px}
 .bm-dots i{width:7px;height:7px;border-radius:50%;background:var(--lav);opacity:.35;animation:bmd 1.6s infinite}
 .bm-dots i:nth-child(2){animation-delay:.2s}.bm-dots i:nth-child(3){animation-delay:.4s}
 @keyframes bmd{0%,100%{opacity:.25}50%{opacity:1}}
+
+/* ===== phones: compact hero, chart band under the buttons ===== */
+@media(max-width:700px){
+ .hero{min-height:100vh;min-height:100svh;place-items:start center;align-content:start;padding:104px 20px 40px}
+ .hero .logo-big{display:none}
+ .hero h1{margin-top:28px}
+ .hero::before{background:radial-gradient(ellipse 95% 34% at 50% 26%,rgba(9,14,23,.9) 0%,rgba(9,14,23,.55) 62%,rgba(9,14,23,0) 100%),linear-gradient(rgba(9,14,23,.75),transparent 12%)}
+ .hero::after{height:12%}
+ .scroll{border:0;width:30px;height:30px;bottom:18px;border-radius:0}
+ .scroll::after{top:6px;left:50%;width:11px;height:11px;margin-left:-6px;border-radius:0;background:none;border-right:2px solid var(--mint);border-bottom:2px solid var(--mint);transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
+ /* a real, tappable way home on inner pages */
+ .crumbs a[href="/"]{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--text)}
+ .crumbs a[href="/"]::before{content:"←";color:var(--mint)}
+}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(45deg);opacity:1}50%{transform:translateY(6px) rotate(45deg);opacity:.55}}
