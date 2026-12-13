@@ -124,6 +124,8 @@ O link "Lessons" no menu, no rodapé e no card da home só aparece depois da pri
 - [ ] **E-mail automático ao publicar**: Kit pago (automação por RSS usando `/levels/feed.xml`) ou GitHub Action chamando a API do Kit.
 - [ ] **PDF da checklist**: versão clara para imprimir e botão clicável "See this week's levels".
 - [ ] **Credibilidade / Sobre**: a definir.
+- [ ] **Gráfico no e-mail mais legível**: na versão do e-mail, cortar a imagem perto da zona (metade direita) para os textos Supply/Entry/Target ficarem legíveis.
+- [ ] **E-mail compacto em semanas cheias**: com 6 ou mais levels, usar cards sem gráfico ou gráfico menor, para o e-mail não ficar longo demais.
 
 ---
 

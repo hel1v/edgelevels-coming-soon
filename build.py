@@ -685,18 +685,18 @@ def weekly_email(levels, lessons=()):
 
     def pill(txt, bg, fg):
         return (f'<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:{bg};color:{fg};'
-                f'{H};font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">{txt}</span>')
+                f'{H};font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">{txt}</span>')
 
     def button(txt, href):
         return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
                 f'<td style="border-radius:10px;background:#090E17">'
-                f'<a href="{href}" style="display:inline-block;padding:12px 20px;{H};font-size:14px;font-weight:800;'
+                f'<a href="{href}" style="display:inline-block;padding:12px 20px;{H};font-size:14px;font-weight:700;'
                 f'color:#82DCC1;text-decoration:none;border-radius:10px">{txt}</a></td></tr></table>')
 
     def stat(label, value, color=INK, right=True, top=False):
         bd = (f"border-right:1px solid {LINE};" if right else "") + (f"border-top:1px solid {LINE};" if top else "")
         return (f'<td width="50%" valign="top" style="padding:10px 12px;{bd}">'
-                f'<div style="{H};font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:{MUTED}">{label}</div>'
+                f'<div style="{H};font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:{MUTED}">{label}</div>'
                 f'<div style="{F};font-size:15px;font-weight:700;color:{color};margin-top:4px">{value}</div></td>')
 
     h, t = [], []
@@ -706,9 +706,9 @@ def weekly_email(levels, lessons=()):
     h.append(f'<tr><td style="background:#090E17;border-radius:14px;padding:22px 24px">'
              f'<a href="{SITE}/{utm}" style="text-decoration:none"><img src="{SITE}/assets/email-logo.png" width="148" height="32" '
              f'alt="Edge Levels" style="display:block;width:148px;height:32px;border:0"></a>'
-             f'<div style="{H};font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#82DCC1;margin-top:18px">'
+             f'<div style="{H};font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#82DCC1;margin-top:18px">'
              f'Week of {date_txt}</div>'
-             f'<div style="{H};font-size:24px;line-height:1.25;font-weight:800;color:#EDF3F8;margin-top:6px">'
+             f'<div style="{H};font-size:24px;line-height:1.25;font-weight:700;color:#EDF3F8;margin-top:6px">'
              f'This week\'s levels.</div>'
              f'<div style="{F};font-size:15px;line-height:1.55;color:#A9B6C6;margin-top:6px">'
              f'Every one passed the 5 checks and offers at least 1:2. The full reasoning is one click away.</div>'
@@ -726,7 +726,7 @@ def weekly_email(levels, lessons=()):
                      f'style="border:1px solid {LINE};border-radius:14px;border-collapse:separate;overflow:hidden">'
                      f'<tr><td style="padding:16px 18px 12px">'
                      f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
-                     f'<td style="{H};font-size:19px;font-weight:800;color:#0d1420">{esc(L["symbol"])} '
+                     f'<td style="{H};font-size:19px;font-weight:700;color:#0d1420">{esc(L["symbol"])} '
                      f'<span style="{F};font-size:13px;font-weight:700;color:{MUTED}">&nbsp;{esc(L["tf"])} · {L["zone_word"]}</span></td>'
                      f'<td align="right">{pill(arrow + " " + L["dir"].title(), bg, fg)}</td></tr></table></td></tr>'
                      f'<tr><td style="padding:0 18px"><a href="{link}"><img src="{SITE}{L["url"]}/{L["chart"]}" '
@@ -743,7 +743,7 @@ def weekly_email(levels, lessons=()):
                      f"Zone {L['bottom']} – {L['top']} · Invalidation {L['inv']} · Target {L['target']} · RR 1:{L['rr']}\n"
                      f"{L['summary']}\nRead the reasoning: {link}\n")
     if moved:
-        h.append(f'<tr><td style="padding-top:26px;{H};font-size:18px;font-weight:800;color:#0d1420">How earlier levels played out</td></tr>'
+        h.append(f'<tr><td style="padding-top:26px;{H};font-size:18px;font-weight:700;color:#0d1420">How earlier levels played out</td></tr>'
                  f'<tr><td style="padding-top:8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">')
         t.append("HOW EARLIER LEVELS PLAYED OUT\n")
         for L in moved:
@@ -762,9 +762,9 @@ def weekly_email(levels, lessons=()):
         link = SITE + X["url"] + utm
         h.append(f'<tr><td style="padding-top:26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
                  f'style="border:1px solid {LINE};border-radius:14px;border-collapse:separate;background:#f6faf8"><tr>'
-                 f'<td style="padding:16px 18px"><div style="{H};font-size:11px;font-weight:800;letter-spacing:.14em;'
+                 f'<td style="padding:16px 18px"><div style="{H};font-size:11px;font-weight:700;letter-spacing:.14em;'
                  f'text-transform:uppercase;color:#0f7a5c">New lesson · {esc(X["topic"])}</div>'
-                 f'<div style="{H};font-size:18px;font-weight:800;color:#0d1420;margin-top:6px">{esc(X["title"])}</div>'
+                 f'<div style="{H};font-size:18px;font-weight:700;color:#0d1420;margin-top:6px">{esc(X["title"])}</div>'
                  f'<div style="{F};font-size:15px;line-height:1.55;color:{INK};margin-top:6px">{esc(X["summary"])}</div>'
                  f'<div style="padding-top:12px">{button(("Watch the lesson" if X["yt"] else "Read the lesson") + " →", link)}</div>'
                  f'</td></tr></table></td></tr>')
