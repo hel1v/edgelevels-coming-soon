@@ -126,6 +126,7 @@ O link "Lessons" no menu, no rodapé e no card da home só aparece depois da pri
 - [ ] **Credibilidade / Sobre**: a definir.
 - [ ] **Gráfico no e-mail mais legível**: na versão do e-mail, cortar a imagem perto da zona (metade direita) para os textos Supply/Entry/Target ficarem legíveis.
 - [ ] **E-mail compacto em semanas cheias**: com 6 ou mais levels, usar cards sem gráfico ou gráfico menor, para o e-mail não ficar longo demais.
+- [ ] **Texto de prévia do e-mail** (aparece abaixo do assunto): trocar o "Marked before the move.", que ficou genérico. Não precisa reforçar isso toda semana. Pensar em algo novo antes do próximo domingo.
 
 ---
 
