@@ -5,8 +5,8 @@ published: 2026-12-13 19:55
 direction: short
 status: active
 zone:
-  top: '1.08748'
-  bottom: '1.08977'
+  top: '1.08977'
+  bottom: '1.08748'
 invalidation: '1.09060'
 target: '1.07952'
 entry: ''
@@ -17,9 +17,9 @@ criteria:
   daily_aligned: true
   clear_invalidation: true
 summary: EURUSD H4 supply at 1.0874–1.0898, the origin of the drop that broke the Dec 4 low. With the Daily trend down, we look for sellers on a return to the zone.
-chart: ''
+chart: eurusd_2026-12-13_17-04-10_7fbde.png
 chart_url: ''
-thumb: eurusd_2026-12-13_17-04-10_7fbde.png
+thumb: ''
 youtube: ''
 chart_after: ''
 updates: []
@@ -32,6 +32,6 @@ The drop took out the Dec 4 low, confirming a new lower low. On Dec 11 price bou
 
 The Daily trend points down, with lower highs since late November.
 
-\*\*Invalidation:\*\* a 4H close above 1.0906. If that happens, the idea is dead.
+**Invalidation:** a 4H close above 1.0906. If that happens, the idea is dead.
 
-\*\*Target:\*\* 1.0795, the broken structure level. Risk to reward 1:2.5.
+**Target:** 1.0795, the broken structure level. Risk to reward 1:2.6.

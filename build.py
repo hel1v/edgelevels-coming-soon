@@ -77,6 +77,11 @@ def fail(folder, msg):
     errors.append(f"  content/levels/{folder}/index.md: {msg}")
 
 
+def unescape_md(t):
+    """Text pasted into the admin's rich editor arrives as \\*\\*bold\\*\\*; turn it back into markdown."""
+    return re.sub(r"\\([*_#>`-])", r"\1", t)
+
+
 def truthy(v):
     return str(v).strip().lower() in ("true", "yes", "1", "y")
 
@@ -371,8 +376,10 @@ def load_level(folder):
     dp = max(decimals(x) for x in raw_nums)
     top, bot = num(zone["top"], "zone.top", folder), num(zone["bottom"], "zone.bottom", folder)
     inv, tgt = num(fm["invalidation"], "invalidation", folder), num(fm["target"], "target", folder)
-    if top <= bot:
-        fail(folder, "zone top must be above zone bottom")
+    if top < bot:  # typed the other way round in the admin: just swap
+        top, bot = bot, top
+    if top == bot:
+        fail(folder, "zone top and bottom are the same price")
     long_ = L["dir"] == "long"
     entry = num(fm["entry"], "entry", folder) if fm.get("entry") else (top if long_ else bot)
     if long_ and not (inv < bot and tgt > top):
@@ -406,6 +413,11 @@ def load_level(folder):
 
     folder_path = os.path.join(CONTENT, folder)
     chart = str(fm.get("chart") or "chart.png").strip().removeprefix("./")
+    thumb_in = str(fm.get("thumb") or "").strip().removeprefix("./")
+    # print dropped into "Card thumbnail" instead of "Chart image": use it as the chart
+    if (not os.path.isfile(os.path.join(folder_path, chart)) and not str(fm.get("chart_url") or "").strip()
+            and thumb_in and os.path.isfile(os.path.join(folder_path, thumb_in))):
+        chart, fm["thumb"] = thumb_in, ""
     L["download"] = None
     if not os.path.isfile(os.path.join(folder_path, chart)):
         url = tv_image(fm.get("chart_url"))
@@ -435,7 +447,7 @@ def load_level(folder):
     # TradingView frame + author line: crop uploaded prints too
     L["cleaned"] = {}
     for key, name in (("chart", None if L["download"] else chart), ("thumb", thumb), ("chart_after", after)):
-        if name and name not in L["cleaned"]:
+        if name and name not in L["cleaned"] and os.path.isfile(os.path.join(folder_path, name)):
             with open(os.path.join(folder_path, name), "rb") as fh:
                 data, done = tv_clean(fh.read())
             if done:
@@ -467,7 +479,7 @@ def load_level(folder):
         span = f"{round(hrs)} hour{'s' if round(hrs) != 1 else ''}" if hrs < 36 else f"{round(hrs / 24)} days"
         L["lead"] = f"Published {span} before price reached the zone"
 
-    L["body"] = markdown.markdown(m.group(2).strip(), extensions=["extra", "sane_lists"])
+    L["body"] = markdown.markdown(unescape_md(m.group(2).strip()), extensions=["extra", "sane_lists"])
     L["files"] = [n for n in os.listdir(folder_path) if n != "index.md" and not n.startswith(".")
                   and os.path.isfile(os.path.join(folder_path, n))]
     return None if len(errors) > n_err else L
@@ -828,7 +840,7 @@ def load_lesson(folder):
     mins = str(fm.get("minutes") or "").strip()
     X["minutes"] = int(mins) if mins.isdigit() else max(1, round(words / 220))
     X["time_label"] = f'{X["minutes"]} min ' + ("watch" if X["yt"] and words < 120 else "read")
-    body = markdown.markdown(body_md, extensions=["extra", "sane_lists"])
+    body = markdown.markdown(unescape_md(body_md), extensions=["extra", "sane_lists"])
     # images inside the text: make relative paths absolute (pages are served without a trailing slash)
     body = re.sub(r'(<img[^>]*\ssrc=")(?!https?:|/|data:)(?:\./)?([^"]+)"',
                   lambda mm: f'{mm.group(1)}{X["url"]}/{mm.group(2)}" loading="lazy" decoding="async"', body)
