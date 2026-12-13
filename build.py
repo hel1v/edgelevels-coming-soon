@@ -127,6 +127,67 @@ def img_size(path):
         return None
 
 
+def tv_clean(data):
+    """TradingView snapshots come inside a grey frame with "<user> created with TradingView.com"
+    on top and a logo strip at the bottom. Crop to the chart itself. Anything that does not
+    look like a TradingView snapshot is returned untouched. Returns (bytes, cropped?)."""
+    if not Image:
+        return data, False
+    try:
+        im = Image.open(BytesIO(data))
+        im.load()
+        fmt = (im.format or "PNG").upper()
+        rgb = im.convert("RGB")
+    except Exception:
+        return data, False
+    W, H = rgb.size
+    if W < 400 or H < 250:
+        return data, False
+    px = rgb.load()
+    frame = px[0, 0]
+    r, g, b = frame
+    # the frame is a flat, neutral, dark grey and fills the whole top row
+    if not (abs(r - g) < 4 and abs(g - b) < 4 and r < 60):
+        return data, False
+    step = max(1, W // 300)
+    def off_row(y):  # share of the row that is NOT frame colour
+        xs = range(0, W, step)
+        return sum(1 for x in xs if px[x, y] != frame) / len(xs)
+    if off_row(0) > 0.01:
+        return data, False
+    y0 = next((y for y in range(H // 4) if off_row(y) > 0.9), None)
+    y1 = next((y for y in range(H - 1, H * 3 // 4, -1) if off_row(y) > 0.9), None)
+    if y0 is None or y1 is None or y1 - y0 < H * 0.7:
+        return data, False
+    rows = range(y0, y1, max(1, (y1 - y0) // 200))
+    def off_col(x):
+        return sum(1 for y in rows if px[x, y] != frame) / len(rows)
+    x0 = next((x for x in range(W // 6) if off_col(x) > 0.9), 0)
+    x1 = next((x for x in range(W - 1, W * 5 // 6, -1) if off_col(x) > 0.9), W - 1)
+    # header must actually exist (a strip with text), otherwise leave it alone
+    if y0 < H * 0.015 or y0 > H * 0.12:
+        return data, False
+    # drop the 1-3 px border line the chart sits in (edge line clearly different from 4 px inside)
+    def diff_row(y, y2):
+        xs = range(x0 + 4, x1 - 4, step)
+        return sum(sum(abs(p - q) for p, q in zip(px[x, y], px[x, y2])) for x in xs) / len(xs)
+    def diff_col(x, x2):
+        ys = range(y0 + 4, y1 - 4, max(1, (y1 - y0) // 200))
+        return sum(sum(abs(p - q) for p, q in zip(px[x, y], px[x2, y])) for y in ys) / len(ys)
+    for _ in range(3):
+        if diff_row(y0, y0 + 4) > 12: y0 += 1
+        if diff_row(y1, y1 - 4) > 12: y1 -= 1
+        if diff_col(x0, x0 + 4) > 12: x0 += 1
+        if diff_col(x1, x1 - 4) > 12: x1 -= 1
+    out = BytesIO()
+    crop = rgb.crop((x0, y0, x1 + 1, y1 + 1))
+    if fmt in ("JPEG", "JPG"):
+        crop.save(out, "JPEG", quality=92)
+    else:
+        crop.save(out, "PNG")
+    return out.getvalue(), True
+
+
 UA = {"User-Agent": "Mozilla/5.0 (EdgeLevels site build)"}
 
 
@@ -353,7 +414,7 @@ def load_level(folder):
                 fail(folder, f"could not download chart_url ({err})")
             else:
                 chart = "chart" + (os.path.splitext(url.split("?")[0])[1] or ".png")
-                L["download"] = (chart, data)
+                L["download"] = (chart, tv_clean(data)[0])
         else:
             fail(folder, f'chart image "{chart}" not found in the folder (or set "chart_url")')
     L["chart"] = chart
@@ -368,6 +429,18 @@ def load_level(folder):
         fail(folder, f'chart_after image "{after}" not found in the folder')
     L["chart_after"] = after
     L["chart_after_size"] = img_size(os.path.join(folder_path, after)) if after else None
+    # TradingView frame + author line: crop uploaded prints too
+    L["cleaned"] = {}
+    for key, name in (("chart", None if L["download"] else chart), ("thumb", thumb), ("chart_after", after)):
+        if name and name not in L["cleaned"]:
+            with open(os.path.join(folder_path, name), "rb") as fh:
+                data, done = tv_clean(fh.read())
+            if done:
+                L["cleaned"][name] = data
+    for key in ("chart", "thumb", "chart_after"):
+        n = L[key]
+        if n and n in L["cleaned"]:
+            L[key + "_size"] = img_size(BytesIO(L["cleaned"][n]))
 
     ups = []
     for i, u in enumerate(fm.get("updates") or []):
@@ -484,7 +557,7 @@ def detail(L, standalone):
   <div class="lv-titlerow"><{h} class="lv-title">{esc(L["symbol"])} <b>{esc(L["tf"])}</b></{h}>{chip(L["status"])}</div>
   <p class="lv-summary">{esc(L["summary"])}</p>
  </header>
- <figure class="lv-chart zoomable" tabindex="0" role="button" aria-label="Open the chart full screen">{img_tag(f'{L["url"]}/{L["chart"]}', f'{L["symbol"]} {L["tf"]} {L["zone_word"]} zone chart', L["chart_size"], lazy=False)}<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/></svg>Zoom</span></figure>
+ <figure class="lv-chart zoomable" tabindex="0" role="button" aria-label="Open the chart full screen">{img_tag(f'{L["url"]}/{L["chart"]}', f'{L["symbol"]} {L["tf"]} {L["zone_word"]} zone chart', L["chart_size"], lazy=False)}<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/></svg>Zoom</span></figure><p class="chart-credit">Chart: TradingView</p>
  <dl class="lv-nums">
   <div><dt>Zone</dt><dd>{L["bottom"]} – {L["top"]}</dd></div>
   <div><dt>Invalidation</dt><dd class="red">{L["inv"]}</dd></div>
@@ -766,7 +839,12 @@ def main():
         p = p.replace("{{LEVEL_DATA}}", data_blob(others))
         write(f'levels/{L["slug"]}/index.html', chrome(p))
         for name in L["files"]:
-            shutil.copy2(os.path.join(CONTENT, L["folder"], name), os.path.join(OUT, "levels", L["slug"], name))
+            dst = os.path.join(OUT, "levels", L["slug"], name)
+            if name in L["cleaned"]:
+                with open(dst, "wb") as f:
+                    f.write(L["cleaned"][name])
+            else:
+                shutil.copy2(os.path.join(CONTENT, L["folder"], name), dst)
         if L["download"]:
             with open(os.path.join(OUT, "levels", L["slug"], L["download"][0]), "wb") as f:
                 f.write(L["download"][1])
