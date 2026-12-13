@@ -5,7 +5,7 @@ topic: Zones
 number: ''
 published: 2026-12-13 20:30
 youtube: ''
-cover: 4-target-hit.png
+cover: 5-target-hit.png
 minutes: ''
 draft: true
 ---
@@ -19,7 +19,7 @@ EURUSD had been falling on the Daily since September: lower highs, lower lows, a
 
 ## Step 1: the zone forms (December 1)
 
-![EURUSD H4 on December 1, the day the zone formed](2-zone-forms.png)
+![EURUSD H4 on December 1, the day the zone formed. No target yet](2-zone-forms.png)
 
 On December 1, price pushed up into 1.0886–1.0920, stalled for a single candle and then dropped hard. That rally, the short pause and the sharp drop are what leave a supply zone behind: sellers who were waiting there, and orders that were never filled.
 
@@ -35,30 +35,34 @@ On December 1, price pushed up into 1.0886–1.0920, stalled for a single candle
 
 ## The plan (marked December 4)
 
+On December 1 there was no target yet. Price had just broken structure and there was nothing obvious below it. Then, on December 4, price fell to 1.0790 and bounced hard. That bounce left a new low on the chart, and that low is where the target goes: the first place where buyers had already shown up.
+
+![The plan in place, with price drifting back toward the zone](3-the-plan.png)
+
 | | |
 |---|---|
 | **Entry** | 1.0886, the bottom of the zone |
 | **Invalidation** | 1.0929, just above the zone |
-| **Target** | 1.0790, the low price had just made |
+| **Target** | 1.0790, the December 4 low |
 | **Risk : reward** | 1 : 2.2 |
 
-The target is the nearest piece of structure below: the December 4 low. No guessing, no "it could go further". The plan is written before the trade, and it does not change during it.
+No guessing, no "it could go further". The plan is written before the trade, and it does not change during it.
 
 ## Step 2: wait
 
-For the next five days, nothing happened. Price drifted back up, slowly, and there was nothing to do but wait. This is most of trading supply and demand: the level is ready long before price is.
+For the next five days, price drifted back up toward the zone, slowly, and there was nothing to do but wait. This is most of trading supply and demand: the level is ready long before price is.
 
 And if price never comes back, the level simply expires. That is part of the method too. Chasing a move that left without you is how good analysis turns into bad trades.
 
 ## Step 3: price comes back (December 9)
 
-![EURUSD H4 on December 9: price reaches the entry](3-entry-triggered.png)
+![EURUSD H4 on December 9: price reaches the entry](4-entry-triggered.png)
 
 On December 9 a 4H candle reached 1.0886. The level was triggered.
 
 ## Step 4: the result (December 10)
 
-![EURUSD H4 on December 10: the target is hit](4-target-hit.png)
+![EURUSD H4 on December 10: the target is hit](5-target-hit.png)
 
 Price pushed into the zone, up to about 1.0898, well short of the invalidation at 1.0929. Then the sellers showed up. One candle on December 9 dropped almost to 1.0815 and snapped right back, the kind of move that shakes people out of a good trade. The plan didn't change. On December 10 price sold off and reached the target at 1.0790.
 
