@@ -202,10 +202,10 @@ function fit(cv){const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.c
 
  let bandTop=0,bandBot=0;
  function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);
-  cw=W<700?11:W<1200?15:18;edge=W*(W<700?.9:.78);
+  cw=W<700?14:W<1200?15:18;edge=W*(W<700?.9:.78);
   // phones: the chart lives in its own band under the buttons, not behind the text
   if(W<700){const hi=document.getElementById('heroIn');const b=hi.offsetTop+hi.offsetHeight;
-   bandBot=H-64;bandTop=Math.min(Math.max(b+28,H*.4),bandBot-150)}}
+   bandBot=H-56;bandTop=Math.min(Math.max(b+24,H*.36),bandBot-230)}}
  function seed(){const need=Math.ceil(edge/cw)+6;let guard=0;
   while((S.c.length<need||S.zones.length<1)&&guard++<40000)step();
   const v=S.c.slice(-need);S.lo=Math.min(...v.map(k=>k.l));S.hi=Math.max(...v.map(k=>k.h))}
