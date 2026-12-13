@@ -104,6 +104,18 @@ Depois, **apague as 3 pastas de exemplo** em `content/levels/` (as que começam 
 
 ---
 
+## Lições (como publicar)
+
+1. Admin → **Lessons → New Lesson**.
+2. Preencha **Title**, **Summary** (até 220 caracteres), **Topic** e, se fizer parte do curso, o **Lesson number** (1, 2, 3...). Lições numeradas aparecem primeiro, em ordem; as sem número vêm depois, das mais novas para as mais antigas.
+3. **YouTube**: cole o link do vídeo da lição; ele aparece no topo da página. Sem vídeo, use uma **Cover** (ou deixe vazio para a capa da marca).
+4. Escreva o texto em **The lesson**. Use `##` para dividir em partes. Pode arrastar imagens para dentro do texto; prints do TradingView são cortados automaticamente.
+5. **Publish**. Em 1 a 2 minutos a lição está em `edgelevels.com/lessons`.
+
+O link "Lessons" no menu, no rodapé e no card da home só aparece depois da primeira lição publicada. Lições publicadas nos últimos 7 dias entram sozinhas no e-mail de domingo (`/email/`).
+
+---
+
 ## Melhorias futuras (anotadas, não feitas)
 
 - [ ] **Proteger `/email/`** com senha ou endereço difícil de adivinhar. Hoje qualquer um com o link vê o rascunho (só tem conteúdo já publicado).
@@ -117,7 +129,7 @@ Depois, **apague as 3 pastas de exemplo** em `content/levels/` (as que começam 
 
 ## Próximas fases (ordem combinada)
 
-1. **Lições** (agora, 1 por semana, junto com o vídeo do YouTube). São o que traz tráfego do Google.
+1. **Lições** — seção pronta (13/12/2026). Publicar 1 por semana, junto com o vídeo do YouTube.
 2. **Nota da zona S/A/B**: começa manual, como um campo no admin.
 3. **Alertas automáticos**: TradingView (plano Essential ou acima + 2FA) → webhook no Railway → atualiza o status no GitHub. Triggered automático; Worked/Failed com confirmação.
 4. **Painel de tendência**: dados diários de preço; perto da fase paga.

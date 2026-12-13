@@ -102,3 +102,38 @@ collections:
           - { name: note, label: Note, widget: string }
       - { name: draft, label: "Draft (hidden from the site)", widget: boolean, default: false }
       - { name: body, label: "The reasoning", widget: markdown }
+
+  - name: lessons
+    label: Lessons
+    label_singular: Lesson
+    folder: content/lessons
+    path: "{{slug}}/index"
+    media_folder: ""
+    public_folder: ""
+    create: true
+    delete: true
+    slug: "{{title}}"
+    identifier_field: title
+    summary: "{{number}} · {{title}} · {{topic}} · {{published}}"
+    sortable_fields: [number, published, title]
+    editor:
+      preview: false
+    fields:
+      - { name: title, label: Title, widget: string, hint: "Short and searchable, e.g. How to mark a demand zone" }
+      - { name: summary, label: "Summary (card + Google)", widget: text, hint: "One or two lines, under 220 characters." }
+      - name: topic
+        label: Topic
+        widget: select
+        options: [Basics, Zones, Trend, Risk, Execution, Mindset]
+        default: Zones
+      - { name: number, label: "Lesson number (optional)", widget: string, required: false, pattern: ['^[0-9]*$', 'Whole number only, e.g. 3'], hint: "Sets the course order: 1, 2, 3... Leave empty to sort by date." }
+      - name: published
+        label: Published (UTC)
+        widget: datetime
+        format: "YYYY-MM-DD HH:mm"
+        picker_utc: true
+      - { name: youtube, label: "YouTube video (optional)", widget: string, required: false, hint: "Video link or 11-character id. Shown at the top of the lesson." }
+      - { name: cover, label: "Cover image (optional)", widget: image, required: false, hint: "Used when there is no video. Empty = branded card." }
+      - { name: minutes, label: "Minutes (optional)", widget: string, required: false, pattern: ['^[0-9]*$', 'Whole number only'], hint: "Empty = reading time is calculated from the text." }
+      - { name: draft, label: "Draft (hidden from the site)", widget: boolean, default: false }
+      - { name: body, label: "The lesson", widget: markdown, hint: "Use headings (##) to split it into parts. Images can be dragged in." }

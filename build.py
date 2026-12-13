@@ -7,6 +7,7 @@ whole static site to ./public:
   public/index.html                     home with the Latest Levels rail
   public/levels/index.html              every level, wins and losses
   public/levels/<slug>/index.html       one page per level (shareable, indexable)
+  public/lessons/ + /lessons/<slug>     lessons from content/lessons/<folder>/index.md
   public/sitemap.xml, robots.txt, 404.html
 
   python build.py              production build (drafts are skipped)
@@ -39,6 +40,7 @@ except ImportError:  # sizes are optional
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 CONTENT = os.path.join(ROOT, "content", "levels")
+LESSONS = os.path.join(ROOT, "content", "lessons")
 OUT = os.path.join(ROOT, "public")
 PREVIEW = os.environ.get("PREVIEW", "").strip() == "1"
 
@@ -63,6 +65,7 @@ CRITERIA = [
     ("daily_aligned", "The higher timeframe agrees"),
     ("clear_invalidation", "You know where you're wrong"),
 ]
+TOPICS = ["Basics", "Zones", "Trend", "Risk", "Execution", "Mindset"]
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 errors = []
@@ -493,8 +496,14 @@ def head(title, desc, canonical, og_image, og_type="website", extra=""):
     return h
 
 
+LESSONS_LIVE = [0]
+
+
 def chrome(page):
-    page = page.replace("{{TOPBAR}}", partial("topbar.html")).replace("{{FOOTER}}", partial("footer.html"))
+    nav = '<a href="/lessons" class="hide-xs">Lessons</a>' if LESSONS_LIVE[0] else ""
+    foot = '<a href="/lessons">Lessons</a>' if LESSONS_LIVE[0] else ""
+    page = page.replace("{{TOPBAR}}", partial("topbar.html").replace("{{LESSONS_NAV}}", nav))
+    page = page.replace("{{FOOTER}}", partial("footer.html").replace("{{LESSONS_FOOT}}", foot))
     page = re.sub(r"\{\{SIGNUP:(\w+)\}\}", lambda m: partial("signup.html").replace("{{LOC}}", m.group(1)), page)
     page = page.replace("{{YOUTUBE_URL}}", esc(CFG["youtube_url"]))
     page = page.replace("{{MARKETS}}", esc(CFG.get("markets", ""))).replace("{{TIMEFRAMES}}", esc(CFG.get("timeframes", "")))
@@ -641,7 +650,7 @@ def rss(levels):
 """
 
 
-def weekly_email(levels):
+def weekly_email(levels, lessons=()):
     """The Sunday email: an email-safe HTML block (tables + inline styles) for Kit's HTML block."""
     now = dt.datetime.utcnow()
     since = now - dt.timedelta(days=7)
@@ -733,6 +742,18 @@ def weekly_email(levels):
                      f'<a href="{link}" style="color:#0f9f77;font-weight:700;text-decoration:none">See it →</a></td></tr>')
             t.append(f"- {L['symbol']} {L['tf']}: {st}. {u['note']} {link}")
         h.append('</table></td></tr>')
+    new_lessons = [X for X in lessons if X["date"] >= since]
+    for X in new_lessons:
+        link = SITE + X["url"] + utm
+        h.append(f'<tr><td style="padding-top:26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+                 f'style="border:1px solid {LINE};border-radius:14px;border-collapse:separate;background:#f6faf8"><tr>'
+                 f'<td style="padding:16px 18px"><div style="{H};font-size:11px;font-weight:800;letter-spacing:.14em;'
+                 f'text-transform:uppercase;color:#0f7a5c">New lesson · {esc(X["topic"])}</div>'
+                 f'<div style="{H};font-size:18px;font-weight:800;color:#0d1420;margin-top:6px">{esc(X["title"])}</div>'
+                 f'<div style="{F};font-size:15px;line-height:1.55;color:{INK};margin-top:6px">{esc(X["summary"])}</div>'
+                 f'<div style="padding-top:12px">{button(("Watch the lesson" if X["yt"] else "Read the lesson") + " →", link)}</div>'
+                 f'</td></tr></table></td></tr>')
+        t.append(f"\nNEW LESSON ({X['topic']}): {X['title']}\n{X['summary']}\n{link}")
     if not fresh and not moved:
         h.append(f'<tr><td style="padding-top:18px;{F};font-size:15px;color:{MUTED}"><em>No levels in the last 7 days yet. '
                  f'Publish this week\'s levels, then reload this page.</em></td></tr>')
@@ -749,6 +770,239 @@ def page_title(L):
 
 
 # ---------------------------------------------------------------- build
+
+# ---------------------------------------------------------------- lessons
+def lfail(folder, msg):
+    errors.append(f"  content/lessons/{folder}/index.md: {msg}")
+
+
+def slugify(v):
+    return re.sub(r"[^a-z0-9]+", "-", str(v).lower()).strip("-")
+
+
+def load_lesson(folder):
+    folder_path = os.path.join(LESSONS, folder)
+    raw = read(os.path.join(folder_path, "index.md")).lstrip("﻿")
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", raw, re.S)
+    if not m:
+        lfail(folder, "missing the --- header block at the top")
+        return None
+    try:
+        fm = yaml.load(m.group(1), Loader=yaml.BaseLoader) or {}
+    except yaml.YAMLError as e:
+        lfail(folder, f"header is not valid (check indentation and colons): {e}")
+        return None
+    draft = truthy(fm.get("draft", "false"))
+    if draft and not PREVIEW:
+        return None
+    n_err = len(errors)
+    for key in ("title", "summary", "published", "topic"):
+        if not str(fm.get(key) or "").strip():
+            lfail(folder, f'missing "{key}"')
+    if len(errors) > n_err:
+        return None
+    X = {"folder": folder, "draft": draft}
+    X["title"] = str(fm["title"]).strip()
+    X["summary"] = " ".join(str(fm["summary"]).split())
+    if len(X["summary"]) > 240:
+        lfail(folder, f'"summary" is {len(X["summary"])} characters; keep it under 220')
+    d = parse_date(fm["published"])
+    if not d:
+        lfail(folder, f'"published" not understood: {fm["published"]} (use 2026-12-14 08:00)')
+        return None
+    X["date"], X["has_time"] = d
+    X["topic"] = str(fm["topic"]).strip()
+    if X["topic"] not in TOPICS:
+        lfail(folder, f'"topic" must be one of: {", ".join(TOPICS)}')
+    num_raw = str(fm.get("number") or "").strip()
+    X["number"] = int(num_raw) if num_raw.isdigit() else None
+    if num_raw and X["number"] is None:
+        lfail(folder, '"number" should be a whole number, e.g. 3')
+    X["yt"] = youtube_id(fm.get("youtube"))
+    if fm.get("youtube") and not X["yt"]:
+        lfail(folder, f'"youtube" not recognised: {fm.get("youtube")} (paste the video link or its 11-character id)')
+    X["slug"] = slugify(fm.get("slug") or X["title"]) or slugify(folder)
+    X["url"] = f'/lessons/{X["slug"]}'
+    body_md = m.group(2).strip()
+    words = len(re.findall(r"\w+", body_md))
+    mins = str(fm.get("minutes") or "").strip()
+    X["minutes"] = int(mins) if mins.isdigit() else max(1, round(words / 220))
+    X["time_label"] = f'{X["minutes"]} min ' + ("watch" if X["yt"] and words < 120 else "read")
+    body = markdown.markdown(body_md, extensions=["extra", "sane_lists"])
+    # images inside the text: make relative paths absolute (pages are served without a trailing slash)
+    body = re.sub(r'(<img[^>]*\ssrc=")(?!https?:|/|data:)(?:\./)?([^"]+)"',
+                  lambda mm: f'{mm.group(1)}{X["url"]}/{mm.group(2)}" loading="lazy" decoding="async"', body)
+    X["body"] = body
+    cover = str(fm.get("cover") or "").strip().removeprefix("./")
+    if cover and not os.path.isfile(os.path.join(folder_path, cover)):
+        lfail(folder, f'cover image "{cover}" not found in the folder')
+        cover = ""
+    X["cover"] = cover
+    X["files"] = [n for n in os.listdir(folder_path) if n != "index.md" and not n.startswith(".")
+                  and os.path.isfile(os.path.join(folder_path, n))]
+    X["cleaned"] = {}
+    for n in X["files"]:
+        if n.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+            with open(os.path.join(folder_path, n), "rb") as fh:
+                data, done = tv_clean(fh.read())
+            if done:
+                X["cleaned"][n] = data
+    X["cover_size"] = None
+    if cover:
+        X["cover_size"] = (img_size(BytesIO(X["cleaned"][cover])) if cover in X["cleaned"]
+                           else img_size(os.path.join(folder_path, cover)))
+    return X
+
+
+def lesson_art(X):
+    """Branded placeholder when a lesson has no cover and no video."""
+    n = f'{X["number"]:02d}' if X["number"] else ""
+    return ('<svg class="lart" viewBox="0 0 320 180" aria-hidden="true">'
+            '<rect width="320" height="180" fill="#141d2a"/>'
+            '<rect x="0" y="70" width="320" height="26" fill="rgba(130,220,193,.10)"/>'
+            '<path d="M0 70H320M0 96H320" stroke="rgba(130,220,193,.45)" stroke-dasharray="6 6"/>'
+            '<rect x="0" y="126" width="320" height="22" fill="rgba(237,147,158,.08)"/>'
+            '<path d="M0 126H320M0 148H320" stroke="rgba(237,147,158,.35)" stroke-dasharray="6 6"/>'
+            f'<text x="22" y="54" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="38" fill="#EDF3F8">{esc(n)}</text>'
+            f'<text x="24" y="168" font-family="Manrope, system-ui, sans-serif" font-weight="700" font-size="11" letter-spacing="2" fill="#82DCC1">{esc(X["topic"].upper())}</text>'
+            '</svg>')
+
+
+PLAY_SVG = ('<svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="14" fill="#ED939E"/>'
+            '<path d="M27 15v18l16-9z" fill="#fff"/></svg>')
+
+
+def lesson_media(X):
+    if X["cover"]:
+        return img_tag(f'{X["url"]}/{X["cover"]}', "", X["cover_size"])
+    if X["yt"]:
+        return f'<img src="https://i.ytimg.com/vi/{X["yt"]}/hqdefault.jpg" alt="" loading="lazy" decoding="async">'
+    return lesson_art(X)
+
+
+def lesson_card(X):
+    draft = '<span class="draft-tag">Draft</span>' if X["draft"] else ""
+    num = f'<span class="lnum">Lesson {X["number"]}</span>' if X["number"] else ""
+    play = f'<span class="lplay">{PLAY_SVG}</span>' if X["yt"] else ""
+    return (f'<a class="card lcard" href="{X["url"]}" data-group="{slugify(X["topic"])}">'
+            f'<div class="lthumb">{lesson_media(X)}{play}</div>'
+            f'<div class="card-meta"><span class="lmeta"><span class="ltopic">{esc(X["topic"])}</span>{num}{draft}</span>'
+            f'<span>{X["time_label"]}</span></div>'
+            f'<h3>{esc(X["title"])}</h3><p>{esc(X["summary"])}</p></a>')
+
+
+def lesson_page(X, prev, nxt):
+    kick = [f'<span class="ltopic">{esc(X["topic"])}</span>']
+    if X["number"]:
+        kick.append(f'<span>Lesson {X["number"]}</span>')
+    kick += [f'<span>{X["time_label"]}</span>', f'<span>{nice_date(X["date"])}</span>']
+    media = ""
+    if X["yt"]:
+        yt = X["yt"]
+        media = (f'<button class="yt-lite lvideo" data-yt="{yt}" data-level="lesson:{X["slug"]}" aria-label="Play the lesson video">'
+                 f'<img src="https://i.ytimg.com/vi/{yt}/maxresdefault.jpg" alt="" '
+                 f'onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/{yt}/hqdefault.jpg\'">'
+                 f'<span class="yt-play">{PLAY_SVG}</span></button>')
+    elif X["cover"]:
+        media = f'<figure class="lcover">{img_tag(X["url"] + "/" + X["cover"], "", X["cover_size"], lazy=False)}</figure>'
+    pn = ""
+    if prev or nxt:
+        pn = '<nav class="lpn" aria-label="More lessons">'
+        pn += (f'<a class="lpn-prev" href="{prev["url"]}"><small>← Previous</small><b>{esc(prev["title"])}</b></a>'
+               if prev else "<span></span>")
+        pn += (f'<a class="lpn-next" href="{nxt["url"]}"><small>Next →</small><b>{esc(nxt["title"])}</b></a>'
+               if nxt else "<span></span>")
+        pn += "</nav>"
+    abs_url = SITE + X["url"]
+    share = ('<div class="lv-share"><button class="btn ghost sm copy-link" '
+             f'data-url="{abs_url}" data-title="{esc(X["title"])}" data-level="lesson:{X["slug"]}">'
+             '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" '
+             'stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M5 8l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L8.5 11.5'
+             'M11 8l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5L7.5 4.5"/></svg><span>Copy link</span></button></div>')
+    return (f'<article class="lesson"><header class="lesson-head"><div class="lv-kicker">{"".join(kick)}</div>'
+            f'<h1 class="lesson-title">{esc(X["title"])}</h1><p class="lesson-lead">{esc(X["summary"])}</p></header>'
+            f'{media}<div class="lesson-body">{X["body"]}</div>{share}{pn}'
+            '<p class="lv-risk">Educational content about a trading method. Not financial advice or a recommendation to buy or sell.</p>'
+            '</article>')
+
+
+def load_lessons():
+    if not os.path.isdir(LESSONS):
+        return []
+    out, seen = [], {}
+    for folder in sorted(os.listdir(LESSONS)):
+        if folder.startswith(("_", ".")) or not os.path.isfile(os.path.join(LESSONS, folder, "index.md")):
+            continue
+        X = load_lesson(folder)
+        if not X:
+            continue
+        if X["slug"] in seen:
+            lfail(folder, f'same link as "{seen[X["slug"]]}" ({X["url"]}). Add a different "slug:"')
+            continue
+        seen[X["slug"]] = folder
+        out.append(X)
+    # course order: numbered lessons first (1, 2, 3...), then the rest newest first
+    out.sort(key=lambda X: (0, X["number"], 0) if X["number"] else (1, 0, -X["date"].timestamp()))
+    return out
+
+
+def build_lessons(lessons, og_default):
+    LESSONS_LIVE[0] = len(lessons)
+    tpl = read(os.path.join(SRC, "lessons.html"))
+    topics = [t for t in TOPICS if any(X["topic"] == t for X in lessons)]
+    filters = ""
+    if len(topics) > 1:
+        filters = ('<div class="filters" role="group" aria-label="Filter lessons" data-filter-for="lgrid">'
+                   '<button class="fchip on" data-filter="all">All</button>'
+                   + "".join(f'<button class="fchip" data-filter="{slugify(t)}">{esc(t)}</button>' for t in topics)
+                   + '</div>')
+    empty = ('<div class="card empty"><h3>The first lesson is on its way.</h3>'
+             '<p>Short lessons on the full method, from marking a zone to managing the trade. '
+             'The email list hears first when they go up.</p></div>')
+    pg = tpl.replace("{{HEAD}}", head("Lessons: supply and demand, the trend and risk | Edge Levels",
+                                      "Short lessons on trading supply and demand zones with the trend: how to mark a zone, "
+                                      "what makes it worth trading and how to manage the risk.",
+                                      SITE + "/lessons", og_default))
+    pg = (pg.replace("{{FILTERS}}", filters)
+          .replace("{{LESSON_CARDS}}", "".join(lesson_card(X) for X in lessons) if lessons else empty))
+    write("lessons/index.html", chrome(pg))
+
+    tpl = read(os.path.join(SRC, "lesson.html"))
+    for i, X in enumerate(lessons):
+        prev = lessons[i - 1] if i > 0 else None
+        nxt = lessons[i + 1] if i + 1 < len(lessons) else None
+        image = (SITE + X["url"] + "/" + X["cover"]) if X["cover"] else (
+            f'https://i.ytimg.com/vi/{X["yt"]}/hqdefault.jpg' if X["yt"] else og_default)
+        ld = {"@context": "https://schema.org", "@type": "Article", "headline": X["title"],
+              "description": X["summary"], "datePublished": X["date"].strftime("%Y-%m-%dT%H:%M:00Z"),
+              "image": image, "url": SITE + X["url"], "articleSection": X["topic"],
+              "author": {"@type": "Organization", "name": "Edge Levels", "url": SITE},
+              "publisher": {"@type": "Organization", "name": "Edge Levels", "url": SITE}}
+        blocks = [ld]
+        if X["yt"]:
+            blocks.append({"@context": "https://schema.org", "@type": "VideoObject", "name": X["title"],
+                           "description": X["summary"], "uploadDate": X["date"].strftime("%Y-%m-%dT%H:%M:00Z"),
+                           "thumbnailUrl": f'https://i.ytimg.com/vi/{X["yt"]}/hqdefault.jpg',
+                           "embedUrl": f'https://www.youtube.com/embed/{X["yt"]}'})
+        extra = "".join('<script type="application/ld+json">' + json.dumps(b).replace("</", "<\\/") + "</script>"
+                        for b in blocks) + ('<meta name="robots" content="noindex">' if X["draft"] else "")
+        others = [o for o in lessons if o is not X and o is not prev and o is not nxt][:3]
+        p = tpl.replace("{{HEAD}}", head(f'{X["title"]} | Edge Levels lessons', X["summary"], SITE + X["url"],
+                                         image, "article", extra))
+        p = (p.replace("{{LESSON}}", lesson_page(X, prev, nxt)).replace("{{CRUMB}}", esc(X["title"]))
+             .replace("{{MORE}}", ('<section class="more-levels"><div class="eyebrow">More lessons</div><div class="grid lgrid">'
+                                   + "".join(lesson_card(o) for o in others)
+                                   + '</div><a class="more" href="/lessons">All lessons →</a></section>') if others else ""))
+        write(f'lessons/{X["slug"]}/index.html', chrome(p))
+        for name in X["files"]:
+            dst = os.path.join(OUT, "lessons", X["slug"], name)
+            if name in X["cleaned"]:
+                with open(dst, "wb") as f:
+                    f.write(X["cleaned"][name])
+            else:
+                shutil.copy2(os.path.join(LESSONS, X["folder"], name), dst)
+
+
 def main():
     if not os.path.isdir(CONTENT):
         os.makedirs(CONTENT)
@@ -764,6 +1018,8 @@ def main():
             continue
         seen[L["slug"]] = folder
         levels.append(L)
+    lessons = load_lessons()
+    LESSONS_LIVE[0] = len(lessons)
 
     if errors:
         print("\nBUILD STOPPED: fix these and upload again (the live site was not changed):\n", file=sys.stderr)
@@ -802,6 +1058,11 @@ def main():
     home = home.replace("{{CHECKS}}", checks_row())
     home = home.replace("{{EMAIL_PREVIEW}}", email_preview(levels))
     home = home.replace("{{VIDEOS}}", videos_html(youtube_videos()))
+    if lessons:
+        home = home.replace("{{LESSONS_TAG}}", f'<span class="soon live">{len(lessons)} lesson{"s" if len(lessons) != 1 else ""} live</span>')
+        home = home.replace("{{LESSONS_LINK}}", '<a class="sc-link bc-link" href="/lessons" data-cta="lessons-card">Start learning →</a>')
+    else:
+        home = home.replace("{{LESSONS_TAG}}", '<span class="soon">In progress</span>').replace("{{LESSONS_LINK}}", "")
     write("index.html", chrome(home))
 
     # archive
@@ -849,6 +1110,9 @@ def main():
             with open(os.path.join(OUT, "levels", L["slug"], L["download"][0]), "wb") as f:
                 f.write(L["download"][1])
 
+    # lessons
+    build_lessons(lessons, og_default)
+
     # privacy
     pv = read(os.path.join(SRC, "privacy.html")).replace("{{HEAD}}", head("Privacy Policy | Edge Levels",
         "How Edge Levels handles your email address and site statistics.", SITE + "/privacy", og_default))
@@ -864,7 +1128,7 @@ def main():
     write("levels/feed.xml", rss(levels))
 
     # weekly email draft (unlisted, not indexed)
-    subj, pre, html_body, text_body, n_new, n_moved = weekly_email(levels)
+    subj, pre, html_body, text_body, n_new, n_moved = weekly_email(levels, lessons)
     em = read(os.path.join(SRC, "email.html")).replace("{{HEAD}}", head("Weekly email draft | Edge Levels", "Draft",
         SITE + "/email/", og_default, extra='<meta name="robots" content="noindex,nofollow">'))
     em = (em.replace("{{SUBJECT}}", esc(subj)).replace("{{PREHEADER}}", esc(pre)).replace("{{EMAIL_HTML}}", html_body)
@@ -883,12 +1147,15 @@ def main():
     urls = [(SITE + "/", today), (SITE + "/levels", today), (SITE + "/privacy", today)]
     urls += [(SITE + L["url"], (L["updates"][-1]["date"] if L["updates"] else L["date"]).date().isoformat())
              for L in levels if not L["draft"]]
+    if lessons:
+        urls.append((SITE + "/lessons", today))
+        urls += [(SITE + X["url"], X["date"].date().isoformat()) for X in lessons if not X["draft"]]
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls) + "</urlset>\n")
     write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /email/\n\nSitemap: {SITE}/sitemap.xml\n")
 
     drafts = sum(1 for L in levels if L["draft"])
-    print(f"Built {len(levels)} level(s){f' ({drafts} draft, preview mode)' if drafts else ''} -> public/")
+    print(f"Built {len(levels)} level(s){f' ({drafts} draft, preview mode)' if drafts else ''} and {len(lessons)} lesson(s) -> public/")
     if not CFG.get("kit_form_action"):
         print("Note: kit_form_action is empty in config.json, so the email forms are not connected yet.")
     elif not re.match(r"^https://[a-z0-9.-]+/forms/\d+/subscriptions/?$", CFG["kit_form_action"].strip()):

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD}}
+</head>
+<body class="sub lesson-page">
+{{TOPBAR}}
+<main class="lvpage">
+ <div class="crumbrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/lessons">Lessons</a><span aria-hidden="true">/</span><b aria-current="page">{{CRUMB}}</b></nav><a class="back" href="/lessons" data-back hidden>← Back</a></div>
+ {{LESSON}}
+ <section class="strip" id="signup">
+  <div class="strip-text">
+   <div class="eyebrow">Weekly email</div>
+   <h2 class="h3">Put it to work every Sunday.</h2>
+   <p>Start with the free 5-check checklist. Then every Sunday, the week's levels marked with this method, in your inbox.</p>
+  </div>
+  {{SIGNUP:lesson}}
+ </section>
+ {{MORE}}
+</main>
+{{FOOTER}}
+<script src="/assets/site.js?v={{JS_V}}"></script>
+</body>
+</html>
