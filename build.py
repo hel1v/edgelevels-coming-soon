@@ -569,7 +569,7 @@ def rss(levels):
 
 
 def weekly_email(levels):
-    """A ready-to-paste draft of the Sunday email, built from the last 7 days."""
+    """The Sunday email: an email-safe HTML block (tables + inline styles) for Kit's HTML block."""
     now = dt.datetime.utcnow()
     since = now - dt.timedelta(days=7)
     fresh = [L for L in levels if L["date"] >= since]
@@ -579,40 +579,95 @@ def weekly_email(levels):
     subject = f"This week's levels: {names}"
     pre = (f"{len(fresh)} new level{'s' if len(fresh) != 1 else ''}"
            + (f" + how {len(moved)} from before played out" if moved else "") + ". Marked before the move.")
+    F = "font-family:'DM Sans',Arial,Helvetica,sans-serif"
+    H = "font-family:Manrope,'DM Sans',Arial,Helvetica,sans-serif"
+    INK, MUTED, LINE = "#1d2733", "#6b7785", "#e3e9ef"
+    PILL = {"worked": ("#e3f7f0", "#0f7a5c"), "failed": ("#fce9ec", "#b4404f"),
+            "triggered": ("#e6f1fa", "#2b6f9e"), "active": ("#efebfb", "#6a55b8"),
+            "cancelled": ("#eef1f4", "#5b6773"), "expired": ("#eef1f4", "#5b6773")}
+
+    def pill(txt, bg, fg):
+        return (f'<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:{bg};color:{fg};'
+                f'{H};font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">{txt}</span>')
+
+    def button(txt, href):
+        return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td style="border-radius:10px;background:#090E17">'
+                f'<a href="{href}" style="display:inline-block;padding:12px 20px;{H};font-size:14px;font-weight:800;'
+                f'color:#82DCC1;text-decoration:none;border-radius:10px">{txt}</a></td></tr></table>')
+
+    def stat(label, value, color=INK, right=True, top=False):
+        bd = (f"border-right:1px solid {LINE};" if right else "") + (f"border-top:1px solid {LINE};" if top else "")
+        return (f'<td width="50%" valign="top" style="padding:10px 12px;{bd}">'
+                f'<div style="{H};font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:{MUTED}">{label}</div>'
+                f'<div style="{F};font-size:15px;font-weight:700;color:{color};margin-top:4px">{value}</div></td>')
+
     h, t = [], []
-    a = lambda txt, href: f'<a href="{href}" style="color:#0f9f77;font-weight:700">{txt}</a>'
-    h.append('<p>Hi,</p><p>Here are this week\'s Edge Levels. Every one passed the 5 checks and offers at least 1:2. '
-             'The full reasoning is one click away.</p>')
+    date_txt = (now + dt.timedelta(days=(6 - now.weekday()) % 7)).strftime("%B %-d")
+    h.append(f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto">')
+    # header band
+    h.append(f'<tr><td style="background:#090E17;border-radius:14px;padding:22px 24px">'
+             f'<div style="{H};font-size:20px;font-weight:800;color:#EDF3F8;letter-spacing:-.02em">'
+             f'<img src="{SITE}/favicon-192.png" width="24" height="24" alt="" style="vertical-align:-5px;margin-right:8px;border:0">'
+             f'Edge <span style="font-weight:400">Levels</span></div>'
+             f'<div style="{H};font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#82DCC1;margin-top:18px">'
+             f'Week of {date_txt}</div>'
+             f'<div style="{H};font-size:24px;line-height:1.25;font-weight:800;color:#EDF3F8;margin-top:6px">'
+             f'This week\'s levels.</div>'
+             f'<div style="{F};font-size:15px;line-height:1.55;color:#A9B6C6;margin-top:6px">'
+             f'Every one passed the 5 checks and offers at least 1:2. The full reasoning is one click away.</div>'
+             f'</td></tr>')
     t.append("Hi,\n\nHere are this week's Edge Levels. Every one passed the 5 checks and offers at least 1:2. The full reasoning is one click away.\n")
     if fresh:
-        h.append('<h2 style="font-size:20px;margin:28px 0 8px">New this week</h2>')
         t.append("NEW THIS WEEK\n")
         for L in fresh:
             link = SITE + L["url"] + utm
-            arrow = "▲" if L["dir"] == "long" else "▼"
-            h.append(f'<h3 style="font-size:17px;margin:22px 0 6px">{arrow} {esc(L["symbol"])} {esc(L["tf"])} · {L["dir"].title()} ({L["zone_word"]})</h3>'
-                     f'<p style="margin:0 0 8px"><a href="{link}"><img src="{SITE}{L["url"]}/{L["chart"]}" alt="{esc(L["symbol"])} chart" width="560" style="max-width:100%;border-radius:8px"></a></p>'
-                     f'<p style="margin:0 0 6px"><strong>Zone</strong> {L["bottom"]} – {L["top"]} · <strong>Invalidation</strong> {L["inv"]} · '
-                     f'<strong>Target</strong> {L["target"]} · <strong>RR</strong> 1:{L["rr"]}</p>'
-                     f'<p style="margin:0 0 6px">{esc(L["summary"])}</p><p style="margin:0">{a("Read the reasoning →", link)}</p>')
+            long_ = L["dir"] == "long"
+            bg, fg = ("#e3f7f0", "#0f7a5c") if long_ else ("#fce9ec", "#b4404f")
+            arrow = "▲" if long_ else "▼"
+            h.append(f'<tr><td style="padding-top:18px">'
+                     f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+                     f'style="border:1px solid {LINE};border-radius:14px;border-collapse:separate;overflow:hidden">'
+                     f'<tr><td style="padding:16px 18px 12px">'
+                     f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+                     f'<td style="{H};font-size:19px;font-weight:800;color:#0d1420">{esc(L["symbol"])} '
+                     f'<span style="{F};font-size:13px;font-weight:700;color:{MUTED}">&nbsp;{esc(L["tf"])} · {L["zone_word"]}</span></td>'
+                     f'<td align="right">{pill(arrow + " " + L["dir"].title(), bg, fg)}</td></tr></table></td></tr>'
+                     f'<tr><td style="padding:0 18px"><a href="{link}"><img src="{SITE}{L["url"]}/{L["chart"]}" '
+                     f'alt="{esc(L["symbol"])} {esc(L["tf"])} chart" width="562" style="display:block;width:100%;max-width:562px;height:auto;border:0;border-radius:10px"></a></td></tr>'
+                     f'<tr><td style="padding:14px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+                     f'style="border:1px solid {LINE};border-radius:10px;border-collapse:separate"><tr>'
+                     + stat("Zone", f'{L["bottom"]} – {L["top"]}') + stat("Invalidation", L["inv"], right=False) + '</tr><tr>'
+                     + stat("Target", L["target"], top=True) + stat("Risk : reward", f'1:{L["rr"]}', "#0f7a5c", right=False, top=True)
+                     + f'</tr></table></td></tr>'
+                     f'<tr><td style="padding:14px 18px 0;{F};font-size:15px;line-height:1.6;color:{INK}">{esc(L["summary"])}</td></tr>'
+                     f'<tr><td style="padding:14px 18px 18px">{button("Read the reasoning →", link)}</td></tr>'
+                     f'</table></td></tr>')
             t.append(f"{arrow} {L['symbol']} {L['tf']} · {L['dir'].title()} ({L['zone_word']})\n"
                      f"Zone {L['bottom']} – {L['top']} · Invalidation {L['inv']} · Target {L['target']} · RR 1:{L['rr']}\n"
                      f"{L['summary']}\nRead the reasoning: {link}\n")
     if moved:
-        h.append('<h2 style="font-size:20px;margin:30px 0 8px">How earlier levels played out</h2><ul>')
+        h.append(f'<tr><td style="padding-top:26px;{H};font-size:18px;font-weight:800;color:#0d1420">How earlier levels played out</td></tr>'
+                 f'<tr><td style="padding-top:8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">')
         t.append("HOW EARLIER LEVELS PLAYED OUT\n")
         for L in moved:
             u = [x for x in L["updates"] if x["date"] >= since][-1]
-            st = STATUSES[u["status"] or L["status"]][0]
+            key = u["status"] or L["status"]
+            st = STATUSES[key][0]
             link = SITE + L["url"] + utm
-            h.append(f'<li style="margin:6px 0"><strong>{esc(L["symbol"])} {esc(L["tf"])}</strong>: {st}. {esc(u["note"])} {a("See it", link)}</li>')
+            bg, fg = PILL.get(key, PILL["cancelled"])
+            h.append(f'<tr><td style="padding:12px 0;border-bottom:1px solid {LINE};{F};font-size:15px;line-height:1.5;color:{INK}">'
+                     f'{pill(st, bg, fg)}&nbsp; <strong>{esc(L["symbol"])} {esc(L["tf"])}</strong> {esc(u["note"])} '
+                     f'<a href="{link}" style="color:#0f9f77;font-weight:700;text-decoration:none">See it →</a></td></tr>')
             t.append(f"- {L['symbol']} {L['tf']}: {st}. {u['note']} {link}")
-        h.append("</ul>")
+        h.append('</table></td></tr>')
     if not fresh and not moved:
-        h.append("<p><em>No levels in the last 7 days yet. Publish this week's levels, then reload this page.</em></p>")
-    h.append(f'<p style="margin-top:28px">All levels, wins and losses: {a("edgelevels.com/levels", SITE + "/levels" + utm)}</p>'
-             f'<p style="font-size:12px;color:#6b7785;margin-top:24px">Educational content only. Not a recommendation to buy or sell. '
-             f'Trading leveraged products carries a high risk of loss.</p>')
+        h.append(f'<tr><td style="padding-top:18px;{F};font-size:15px;color:{MUTED}"><em>No levels in the last 7 days yet. '
+                 f'Publish this week\'s levels, then reload this page.</em></td></tr>')
+    h.append(f'<tr><td style="padding-top:26px;{F};font-size:15px;color:{INK}">All levels, wins and losses: '
+             f'<a href="{SITE}/levels{utm}" style="color:#0f9f77;font-weight:700;text-decoration:none">edgelevels.com/levels</a></td></tr>'
+             f'<tr><td style="padding-top:18px;{F};font-size:12px;line-height:1.5;color:{MUTED}">Educational content only. '
+             f'Not a recommendation to buy or sell. Trading leveraged products carries a high risk of loss.</td></tr></table>')
     t.append(f"\nAll levels, wins and losses: {SITE}/levels{utm}\n\nEducational content only. Not a recommendation to buy or sell. Trading leveraged products carries a high risk of loss.")
     return subject, pre, "".join(h), "\n".join(t), len(fresh), len(moved)
 
