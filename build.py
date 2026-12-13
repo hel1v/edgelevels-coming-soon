@@ -607,9 +607,8 @@ def weekly_email(levels):
     h.append(f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto">')
     # header band
     h.append(f'<tr><td style="background:#090E17;border-radius:14px;padding:22px 24px">'
-             f'<div style="{H};font-size:20px;font-weight:800;color:#EDF3F8;letter-spacing:-.02em">'
-             f'<img src="{SITE}/favicon-192.png" width="24" height="24" alt="" style="vertical-align:-5px;margin-right:8px;border:0">'
-             f'Edge <span style="font-weight:400">Levels</span></div>'
+             f'<a href="{SITE}/{utm}" style="text-decoration:none"><img src="{SITE}/assets/email-logo.png" width="148" height="32" '
+             f'alt="Edge Levels" style="display:block;width:148px;height:32px;border:0"></a>'
              f'<div style="{H};font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#82DCC1;margin-top:18px">'
              f'Week of {date_txt}</div>'
              f'<div style="{H};font-size:24px;line-height:1.25;font-weight:800;color:#EDF3F8;margin-top:6px">'
