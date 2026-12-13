@@ -637,3 +637,11 @@ a.lcard:hover .lthumb img,a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 .lpn-next{text-align:right}
 @media(max-width:560px){.lpn{grid-template-columns:1fr}.lpn-next{text-align:left}.lesson-body{font-size:16.5px}}
 @media(max-width:480px){.nav .hide-xs{display:none}}
+.draft-banner{margin:6px 0 18px;padding:12px 16px;border:1px solid rgba(181,165,229,.45);border-radius:12px;background:rgba(181,165,229,.08);color:var(--soft);font-size:14px}.draft-banner b{color:var(--lav)}
+.lesson-body table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15.5px}
+.lesson-body th,.lesson-body td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.lesson-body thead th{display:none}
+.lesson-body tr:last-child td{border-bottom:0}
+.lesson-body td:first-child{color:var(--text);width:38%;background:var(--surface)}
+.lesson-body ol li::marker{font-weight:700}
+.lesson-body img{max-height:620px;width:auto;max-width:100%;margin-left:auto;margin-right:auto;display:block}

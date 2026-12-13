@@ -804,9 +804,7 @@ def load_lesson(folder):
     except yaml.YAMLError as e:
         lfail(folder, f"header is not valid (check indentation and colons): {e}")
         return None
-    draft = truthy(fm.get("draft", "false"))
-    if draft and not PREVIEW:
-        return None
+    draft = truthy(fm.get("draft", "false"))  # drafts get an unlisted preview page, nothing else
     n_err = len(errors)
     for key in ("title", "summary", "published", "topic"):
         if not str(fm.get(key) or "").strip():
@@ -915,7 +913,7 @@ def lesson_page(X, prev, nxt):
                  f'<img src="https://i.ytimg.com/vi/{yt}/maxresdefault.jpg" alt="" '
                  f'onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/{yt}/hqdefault.jpg\'">'
                  f'<span class="yt-play">{PLAY_SVG}</span></button>')
-    elif X["cover"]:
+    elif X["cover"] and f'/{X["cover"]}"' not in X["body"]:  # skip the hero if the cover also appears in the text
         media = f'<figure class="lcover">{img_tag(X["url"] + "/" + X["cover"], "", X["cover_size"], lazy=False)}</figure>'
     pn = ""
     if prev or nxt:
@@ -958,7 +956,8 @@ def load_lessons():
     return out
 
 
-def build_lessons(lessons, og_default):
+def build_lessons(all_lessons, og_default):
+    lessons = [X for X in all_lessons if not X["draft"] or PREVIEW]
     LESSONS_LIVE[0] = len(lessons)
     tpl = read(os.path.join(SRC, "lessons.html"))
     topics = [t for t in TOPICS if any(X["topic"] == t for X in lessons)]
@@ -980,9 +979,11 @@ def build_lessons(lessons, og_default):
     write("lessons/index.html", chrome(pg))
 
     tpl = read(os.path.join(SRC, "lesson.html"))
-    for i, X in enumerate(lessons):
-        prev = lessons[i - 1] if i > 0 else None
-        nxt = lessons[i + 1] if i + 1 < len(lessons) else None
+    for X in all_lessons:
+        listed = X in lessons
+        i = lessons.index(X) if listed else -1
+        prev = lessons[i - 1] if listed and i > 0 else None
+        nxt = lessons[i + 1] if listed and i + 1 < len(lessons) else None
         image = (SITE + X["url"] + "/" + X["cover"]) if X["cover"] else (
             f'https://i.ytimg.com/vi/{X["yt"]}/hqdefault.jpg' if X["yt"] else og_default)
         ld = {"@context": "https://schema.org", "@type": "Article", "headline": X["title"],
@@ -1001,7 +1002,12 @@ def build_lessons(lessons, og_default):
         others = [o for o in lessons if o is not X and o is not prev and o is not nxt][:3]
         p = tpl.replace("{{HEAD}}", head(f'{X["title"]} | Edge Levels lessons', X["summary"], SITE + X["url"],
                                          image, "article", extra))
-        p = (p.replace("{{LESSON}}", lesson_page(X, prev, nxt)).replace("{{CRUMB}}", esc(X["title"]))
+        page_html = lesson_page(X, prev, nxt)
+        if X["draft"]:
+            page_html = ('<div class="draft-banner"><b>Draft preview.</b> Only people with this link can see it. '
+                         'It is not listed on the site, in the sitemap or in the email. Untick "Draft" in the admin to publish.</div>'
+                         + page_html)
+        p = (p.replace("{{LESSON}}", page_html).replace("{{CRUMB}}", esc(X["title"]))
              .replace("{{MORE}}", ('<section class="more-levels"><div class="eyebrow">More lessons</div><div class="grid lgrid">'
                                    + "".join(lesson_card(o) for o in others)
                                    + '</div><a class="more" href="/lessons">All lessons →</a></section>') if others else ""))
@@ -1030,7 +1036,8 @@ def main():
             continue
         seen[L["slug"]] = folder
         levels.append(L)
-    lessons = load_lessons()
+    all_lessons = load_lessons()
+    lessons = [X for X in all_lessons if not X["draft"] or PREVIEW]
     LESSONS_LIVE[0] = len(lessons)
 
     if errors:
@@ -1123,7 +1130,7 @@ def main():
                 f.write(L["download"][1])
 
     # lessons
-    build_lessons(lessons, og_default)
+    build_lessons(all_lessons, og_default)
 
     # privacy
     pv = read(os.path.join(SRC, "privacy.html")).replace("{{HEAD}}", head("Privacy Policy | Edge Levels",
