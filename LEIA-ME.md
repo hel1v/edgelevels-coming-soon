@@ -128,7 +128,7 @@ Princípio para a fase paga: o que é grátis hoje continua grátis. O pago traz
 ## Busca (feito em 13/12/2026)
 
 - Google Search Console: domínio verificado (registro TXT no Cloudflare; **não apague**) e sitemap enviado.
-- Bing Webmaster Tools: importar do Search Console (pendente: login do Helivelton).
+- Bing Webmaster Tools: site verificado por CNAME no Cloudflare (**não apague** o registro `2bf98b...` → verify.bing.com) e sitemap enviado.
 
 ---
 
