@@ -9,8 +9,6 @@ cover: 5-target-hit.png
 minutes: ''
 draft: true
 ---
-> This is a look back. We marked this level on December 4, before the site went live, so it is **not part of the track record**. It is here to show the method on a real chart, from the first candle to the result.
-
 ## Start with the Daily
 
 ![EURUSD Daily, up to December 1](1-daily.png)
@@ -37,7 +35,7 @@ On December 1, price pushed up into 1.0886–1.0920, stalled for a single candle
 
 On December 1 there was no target yet. Price had just broken structure and there was nothing obvious below it. Then, on December 4, price fell to 1.0790 and bounced hard. That bounce left a new low on the chart, and that low is where the target goes: the first place where buyers had already shown up.
 
-![The plan in place, with price drifting back toward the zone](3-the-plan.png)
+![December 4: price bounces off a new low, and that low becomes the target](3-the-plan.png)
 
 | | |
 |---|---|
@@ -68,7 +66,7 @@ Price pushed into the zone, up to about 1.0898, well short of the invalidation a
 
 ![Close-up: the return to the zone and the drop to the target](zoom-trigger.png)
 
-**Result: target reached, +2.2R.**
+**Result: target reached, +2.2R.** We marked this level on December 4, before the site went live, so it is not counted in the track record.
 
 ## What to take from this
 

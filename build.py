@@ -842,6 +842,16 @@ def load_lesson(folder):
     # images inside the text: make relative paths absolute (pages are served without a trailing slash)
     body = re.sub(r'(<img[^>]*\ssrc=")(?!https?:|/|data:)(?:\./)?([^"]+)"',
                   lambda mm: f'{mm.group(1)}{X["url"]}/{mm.group(2)}" loading="lazy" decoding="async"', body)
+    # images on their own line become zoomable figures with a caption (the alt text)
+    def figure(mm):
+        tag = mm.group(1)
+        alt = re.search(r'alt="([^"]*)"', tag)
+        cap = f"<figcaption>{alt.group(1)}</figcaption>" if alt and alt.group(1) else ""
+        return (f'<figure class="lfig zoomable" tabindex="0" role="button" aria-label="Open the image full screen">{tag}'
+                f'<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" '
+                f'stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/>'
+                f'</svg>Zoom</span>{cap}</figure>')
+    body = re.sub(r"<p>\s*(<img[^>]*>)\s*</p>", figure, body)
     X["body"] = body
     cover = str(fm.get("cover") or "").strip().removeprefix("./")
     if cover and not os.path.isfile(os.path.join(folder_path, cover)):
