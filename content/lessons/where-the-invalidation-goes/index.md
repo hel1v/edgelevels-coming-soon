@@ -3,11 +3,11 @@ title: "Where the invalidation goes"
 summary: "Your stop is not how much you can stand to lose. It's the price where the idea stops making sense. How we place it on every level, with this week's four as examples."
 topic: Risk
 number: ''
-published: 2026-12-15 12:00
+published: 2026-12-15 02:30
 youtube: ''
 cover: 1-the-rule.png
 minutes: ''
-draft: true
+draft: false
 ---
 Most stops get placed by feel. Twenty pips because it feels safe, or wherever the loss stops hurting. That's a stop about you, not about the chart.
 
