@@ -3,11 +3,11 @@ title: "Trend first: let the Daily pick the side"
 summary: "Before we look for a zone, the Daily decides if we're buying or selling. A one-minute read that removes half the bad trades, and the setup we skipped this week because of it."
 topic: Trend
 number: ''
-published: 2026-12-15 12:00
+published: 2026-12-16 21:15
 youtube: ''
 cover: 1-trend-first.png
 minutes: ''
-draft: true
+draft: false
 ---
 Before we look for a single zone, we open the Daily and decide one thing: are we buying or selling this pair? It takes about a minute, and it throws out half the trades before they can cost anything.
 
@@ -31,7 +31,15 @@ Look at the last two swing highs and the last two swing lows. That's it.
 
 The trap is the pullback. Inside a Daily uptrend, the 4H will often show a clean little downtrend: lower highs, a supply zone, everything looking right. That's the pullback, not a new trend. It's exactly where the next demand zone gets built.
 
-> **[Print pendente: USDJPY no Daily, mostrando os topos e fundos ascendentes]**
+Here's USDJPY on the Daily, the week we published its level.
+
+![USDJPY Daily: higher highs and higher lows since late October](2-usdjpy-daily.png)
+
+The last two swing highs: 160.19 in mid-November, then 161.48 on Dec 2. The last two swing lows: 158.43 on Nov 20, then 160.16 on Dec 8. Higher highs, higher lows. That's an uptrend, so the only question on the 4H was where to buy.
+
+Earlier in the year it was a different story: a sharp drop in August and a messy range through October. That's why we read the last two swings, not the whole chart.
+
+*The print is from Dec 16, so the last few candles came after we published the level.*
 
 ## This week, side by side
 
