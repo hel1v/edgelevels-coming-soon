@@ -3,7 +3,7 @@ symbol: GBPUSD
 timeframe: H4
 published: 2026-12-13 21:00
 direction: short
-status: active
+status: expired
 zone:
   top: '1.30539'
   bottom: '1.30286'
@@ -22,7 +22,10 @@ chart_url: ''
 thumb: ''
 youtube: ''
 chart_after: ''
-updates: []
+updates:
+  - date: 2026-12-17 20:45
+    status: expired
+    note: "Price reached the 1.29181 target area without first returning to the zone (entry 1.30286), so the setup expired and is not counted as a win or a loss. The zone itself is still untouched."
 draft: false
 ---
 
