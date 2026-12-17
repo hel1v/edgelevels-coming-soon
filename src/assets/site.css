@@ -118,7 +118,9 @@ h1 b{font-weight:300;color:var(--gray)}
 .rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);padding:6px var(--pad) 22px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
 .rail>.card{flex:0 0 clamp(268px,28vw,318px);scroll-snap-align:start}
-.levels-foot{margin-top:6px}
+.levels-foot{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 26px}
+.more.mail-more{color:var(--soft)}
+.more.mail-more:hover{color:var(--text)}
 .more{font:700 14px/1 Manrope,sans-serif;color:var(--mint);display:inline-block;padding:6px 0}
 .more:hover{text-decoration:underline;text-underline-offset:4px}
 
@@ -655,10 +657,12 @@ a.lcard:hover .lthumb img,a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 .lesson-body .lfig{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 /* phones: once lessons exist, Lessons takes the YouTube button's place in the top bar */
 @media(max-width:480px){
- .top.has-lessons .nav .yt{display:none}
+ .top.has-lessons .nav .yt{display:flex;padding:8px 9px}
  .top.has-lessons .nav .hide-xs{display:inline}
+ .top.has-lessons .nav{gap:10px}
+ .top .brand{white-space:nowrap}
 }
-@media(max-width:375px){
+@media(max-width:400px){
  .top.has-lessons .brand span{display:none}
 }
 @media(max-width:360px){.top.has-lessons .nav>a[href="/levels"]{display:inline}.top.has-lessons .nav{gap:12px}}
