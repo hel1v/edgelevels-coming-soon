@@ -3,7 +3,7 @@ symbol: CHFJPY
 timeframe: H4
 published: 2026-12-13 21:40
 direction: short
-status: expired
+status: active
 zone:
   top: '189.048'
   bottom: '188.602'
@@ -22,10 +22,7 @@ chart_url: ''
 thumb: ''
 youtube: ''
 chart_after: ''
-updates:
-  - date: 2026-12-17 20:45
-    status: expired
-    note: "Price reached the 186.618 target area without first returning to the zone (entry 188.602), so the setup expired and is not counted as a win or a loss. The zone itself is still untouched."
+updates: []
 draft: false
 ---
 
