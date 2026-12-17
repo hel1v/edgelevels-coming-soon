@@ -1079,9 +1079,16 @@ def main():
     # home
     latest = levels[: int(CFG.get("home_latest_count", 12))]
     home = read(os.path.join(SRC, "index.html"))
-    home = home.replace("{{HEAD}}", head("Edge Levels — Only the levels that matter",
-                                         "Supply and demand zones marked before the move, with the reasoning written down and the result added after. Wins and losses stay up.",
-                                         SITE + "/", og_default))
+    site_ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "Edge Levels",
+                "alternateName": ["EdgeLevels", "edgelevels.com"], "url": SITE + "/"},
+               {"@context": "https://schema.org", "@type": "Organization", "name": "Edge Levels",
+                "url": SITE + "/", "logo": SITE + "/favicon-180.png",
+                "sameAs": ["https://www.youtube.com/@EdgeLevels"]}]
+    site_extra = "".join('<script type="application/ld+json">' + json.dumps(b).replace("</", "<\\/") + "</script>"
+                         for b in site_ld)
+    home = home.replace("{{HEAD}}", head("Edge Levels — Weekly Forex Supply & Demand Levels",
+                                         "Forex supply and demand levels marked before the move, with zone, stop, target and the reasoning. Lessons and a weekly email. Wins and losses stay up.",
+                                         SITE + "/", og_default, "website", site_extra))
     home = home.replace("{{SCOREBOARD}}", scoreboard(levels, link=False))
     home = home.replace("{{CARDS}}", "".join(card(L) for L in latest) if latest else empty)
     home = home.replace("{{HAS_LEVELS}}", "has-levels" if latest else "no-levels")
