@@ -280,6 +280,7 @@
     const a = e.target.closest('[data-cta]');
     if (!a) return;
     track('cta_click', { location: a.dataset.cta });
+    if (!(a.getAttribute('href') || '').includes('#signup')) return; // other links just navigate
     const target = document.getElementById('signup');
     if (!target) return; // other pages: the link goes to /#signup
     e.preventDefault();
