@@ -1,7 +1,7 @@
 ---
 title: "Trend first: let the Daily pick the side"
-summary: "Before we look for a zone, the Daily decides if we're buying or selling. A one-minute read that removes half the bad trades, and the setup we skipped this week because of it."
-topic: Trend
+summary: "Learn how we use the Daily trend to filter setups, with a real USDJPY example and a trade we decided to skip."
+topic: Market Structure
 number: ''
 published: 2026-12-16 21:15
 youtube: ''

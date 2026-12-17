@@ -124,7 +124,7 @@ collections:
       - name: topic
         label: Topic
         widget: select
-        options: [Basics, Zones, Trend, Risk, Execution, Mindset]
+        options: [Market Mechanics, "Supply & Demand", Market Structure, Trading Math, Risk Management, Execution, Psychology]
         default: Zones
       - { name: number, label: "Lesson number (optional)", widget: string, required: false, pattern: ['^[0-9]*$', 'Whole number only, e.g. 3'], hint: "Sets the course order: 1, 2, 3... Leave empty to sort by date." }
       - name: published

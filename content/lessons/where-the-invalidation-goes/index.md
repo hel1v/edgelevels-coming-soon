@@ -1,7 +1,7 @@
 ---
 title: "Where the invalidation goes"
-summary: "Your stop is not how much you can stand to lose. It's the price where the idea stops making sense. How we place it on every level, with this week's four as examples."
-topic: Risk
+summary: "How to find the price that invalidates a setup, and how to use it to size the position. With four December setups as examples."
+topic: Risk Management
 number: ''
 published: 2026-12-15 02:30
 youtube: ''

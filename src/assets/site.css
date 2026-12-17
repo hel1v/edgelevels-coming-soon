@@ -202,6 +202,9 @@ a.card:hover .thumb img{transform:scale(1.03)}
 /* what we're building */
 .build{max-width:var(--max);margin:0 auto;padding:0 var(--pad) clamp(70px,9vw,110px)}
 .build-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+.build-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.how-text h3.h4{font-family:Manrope,system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.01em;margin-top:26px;color:var(--white,#EDF3F8)}
+.lessons-home .lgrid{margin-top:34px}
 .bcard{position:relative;padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
 .bart{width:100%;height:auto;margin-bottom:22px}
 .bcard h3{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
@@ -332,7 +335,7 @@ footer .risk{max-width:1180px;margin:18px auto 0;font-size:12px;line-height:1.7;
  .mtext h3{font-size:19px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
  .mtext p{color:var(--soft);font-size:15px}
  .strip,.how{grid-template-columns:1fr}
- .build-grid{grid-template-columns:1fr}
+ .build-grid,.build-grid.two{grid-template-columns:1fr}
  .lv-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
  .arrows{display:none}
 }

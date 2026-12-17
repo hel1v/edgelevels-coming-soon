@@ -14,10 +14,10 @@
   <svg class="logo-big" viewBox="6 4 52 56" aria-hidden="true"><path d="M16 10v43" stroke="#82DCC1" stroke-width="3" stroke-linecap="round"/><path d="M32 6v52" stroke="#82DCC1" stroke-width="3" stroke-linecap="round"/><path d="M48 13v40" stroke="#82DCC1" stroke-width="3" stroke-linecap="round"/><rect x="10" y="25" width="12" height="19" rx="2" fill="#82DCC1"/><rect x="26" y="15" width="12" height="25" rx="2" fill="#82DCC1"/><rect x="42" y="30" width="12" height="14" rx="2" fill="#82DCC1"/></svg>
   <h1>Edge <b>Levels</b></h1>
   <p class="tagline">Only the levels that <em>matter.</em></p>
-  <p class="lead">Supply and demand zones marked before the move, with the reasoning written down. Wins and losses stay up.</p>
+  <p class="lead">Weekly market analysis and practical lessons on price action, market mechanics and trading risk. Wins and losses stay up.</p>
   <div class="ctas">
-   <a class="btn primary" href="#levels"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#06100c" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 2v11M3.5 8.5L8 13l4.5-4.5"/></svg>See the latest levels</a>
-   <a class="btn ghost" href="{{YOUTUBE_URL}}" target="_blank" rel="noopener" data-yt-loc="hero"><svg width="18" height="13" viewBox="0 0 18 13" aria-hidden="true"><rect width="18" height="13" rx="3.5" fill="#ED939E"/><path d="M7 3.6v5.8l5-2.9z" fill="#fff"/></svg>Watch on YouTube</a>
+   <a class="btn primary" href="#levels"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#06100c" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 2v11M3.5 8.5L8 13l4.5-4.5"/></svg>Explore levels</a>
+   <a class="btn ghost" href="/lessons" data-cta="hero-lessons">Browse lessons</a>
   </div>
  {{TICKER}}
  </div>
@@ -27,13 +27,13 @@
 <section class="levels {{HAS_LEVELS}}" id="levels">
  <div class="sec-head reveal">
   <div>
-   <div class="eyebrow">Latest levels</div>
-   <h2>Marked before the move.</h2>
-   <p class="intro">Forex, indices and gold, {{TIMEFRAMES}}. Every zone we publish, with the reasoning and what happened next. Wins and losses stay up.</p>
+   <div class="eyebrow">Market analysis</div>
+   <h2>Latest levels</h2>
+   <p class="intro">Supply and demand zones across forex, indices and gold, {{TIMEFRAMES}}. Each one shows the market structure, the trend and the reasoning behind the setup.</p>
   </div>
   <div class="sec-tools">
    <div class="filters" role="group" aria-label="Filter levels" data-filter-for="rail">
-    <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Worked</button><button class="fchip" data-filter="failed">Failed</button>
+    <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Target reached</button><button class="fchip" data-filter="failed">Invalidated</button>
    </div>
    <div class="arrows">
     <button class="ctl" data-rail="rail" data-dir="-1" aria-label="Previous levels"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg></button>
@@ -45,26 +45,29 @@
  <div class="rail-wrap">
   <div class="rail" id="rail" data-stagger>{{CARDS}}<div class="card empty filter-empty" hidden><h3>Nothing here yet.</h3><p>No levels with this status so far.</p></div></div>
  </div>
- <div class="levels-foot"><a class="more" href="/levels">See all levels, wins and losses →</a></div>
+ <div class="levels-foot"><a class="more" href="/levels">View all levels →</a></div>
  {{CHECKS}}
 </section>
 
-<section class="strip strip-mail reveal" id="signup">
- <div class="strip-text">
-  <div class="eyebrow">Weekly email</div>
-  <h2 class="h3">Get the levels every Sunday.</h2>
-  <p>Start with the free 5-check checklist. Then every Sunday, the week's levels and how last week's played out, in your inbox.</p>
-  {{SIGNUP:levels}}
+
+<section class="videos lessons-home" id="lessons" {{HAS_LESSONS}}>
+ <div class="sec-head reveal">
+  <div>
+   <div class="eyebrow">Education</div>
+   <h2>Latest lessons</h2>
+   <p class="intro">Market mechanics, price action and risk management, explained with real chart examples.</p>
+  </div>
+  <div class="sec-tools"><a class="btn ghost" href="/lessons" data-cta="home-lessons">All lessons →</a></div>
  </div>
- {{EMAIL_PREVIEW}}
+ <div class="grid lgrid" data-stagger>{{LATEST_LESSONS}}</div>
 </section>
 
 <section class="videos" id="videos">
  <div class="sec-head reveal">
   <div>
-   <div class="eyebrow">From the channel</div>
-   <h2>The breakdowns, on YouTube.</h2>
-   <p class="intro">The reasoning behind the levels, on video: market breakdowns, 1-minute levels and the lessons behind the method.</p>
+   <div class="eyebrow">On YouTube</div>
+   <h2>A closer look at the markets</h2>
+   <p class="intro">From supply and demand to the mathematics of trading, our videos explore the questions traders face every day.</p>
   </div>
   <div class="sec-tools"><a class="btn ghost" href="{{YOUTUBE_URL}}" target="_blank" rel="noopener" data-yt-loc="videos-head"><svg width="18" height="13" viewBox="0 0 18 13" aria-hidden="true"><rect width="18" height="13" rx="3.5" fill="#ED939E"/><path d="M7 3.6v5.8l5-2.9z" fill="#fff"/></svg>Subscribe</a></div>
  </div>
@@ -74,46 +77,35 @@
 <section class="build" id="building">
  <div class="split reveal">
   <div>
-   <div class="eyebrow">What we're building</div>
-   <h2>The platform, piece by piece.</h2>
+   <div class="eyebrow">In development</div>
+   <h2>Upcoming features</h2>
   </div>
-  <p class="intro">The free levels are the start. This is what comes next, and the email list sees it first.</p>
+  <p class="intro">We're developing new tools to help you compare setups, assess market conditions and manage risk.</p>
  </div>
- <div class="build-grid" data-stagger>
+ <div class="build-grid two" data-stagger>
   <article class="bcard">
    <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><rect x="0" y="20" width="240" height="22" fill="rgba(237,147,158,.10)"/><path d="M0 20H240M0 42H240" stroke="rgba(237,147,158,.45)" stroke-dasharray="6 6"/><rect x="0" y="78" width="240" height="22" fill="rgba(130,220,193,.12)"/><path d="M0 78H240M0 100H240" stroke="rgba(130,220,193,.5)" stroke-dasharray="6 6"/><rect x="186" y="24" width="44" height="14" rx="7" fill="#192331" stroke="rgba(169,182,198,.35)"/><text x="208" y="34.5" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="10" fill="#A9B6C6">B</text><rect x="186" y="82" width="44" height="14" rx="7" fill="rgba(130,220,193,.18)" stroke="#82DCC1"/><text x="208" y="92.5" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="10" fill="#82DCC1">S</text></svg>
    <span class="soon">In progress</span>
-   <h3>Graded zones</h3>
-   <p>Every zone scored S, A or B, so you know which ones deserve your attention first and which ones to skip.</p>
+   <h3>Zone ratings</h3>
+   <p>Compare supply and demand zones using a consistent grading system based on technical criteria.</p>
   </article>
   <article class="bcard">
    <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><g font-family="Manrope, system-ui, sans-serif" font-weight="700" font-size="10"><text x="0" y="22" fill="#A9B6C6">XAUUSD</text><text x="0" y="56" fill="#A9B6C6">EURUSD</text><text x="0" y="90" fill="#A9B6C6">GBPJPY</text></g><g><rect x="62" y="14" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="14" width="126" height="8" rx="4" fill="#82DCC1"/><rect x="62" y="48" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="48" width="66" height="8" rx="4" fill="#9DCBE9"/><rect x="62" y="82" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="82" width="30" height="8" rx="4" fill="#ED939E"/></g><g font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="11" fill="#EDF3F8" text-anchor="end"><text x="240" y="23">8.4</text><text x="240" y="57">4.4</text><text x="240" y="91">2.0</text></g></svg>
    <span class="soon">In progress</span>
-   <h3>Trend panel, 0 to 10</h3>
-   <p>One score per asset that reads trend direction and strength across timeframes. See at a glance which markets are moving with conviction.</p>
+   <h3>Trend dashboard</h3>
+   <p>Compare trend direction and strength across markets and timeframes with a 0–10 score.</p>
   </article>
-  <article class="bcard">
-   <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><rect x="0" y="8" width="240" height="30" rx="8" fill="rgba(130,220,193,.08)" stroke="rgba(130,220,193,.35)"/><circle cx="18" cy="23" r="7" fill="#82DCC1"/><path d="M16 19.5v7l5.5-3.5z" fill="#06100c"/><rect x="34" y="19" width="120" height="8" rx="4" fill="rgba(237,243,248,.55)"/><g fill="rgba(169,182,198,.22)"><rect x="0" y="46" width="240" height="30" rx="8"/><rect x="0" y="84" width="240" height="30" rx="8"/></g><g fill="rgba(169,182,198,.45)"><circle cx="18" cy="61" r="7"/><circle cx="18" cy="99" r="7"/></g><g fill="rgba(169,182,198,.35)"><rect x="34" y="57" width="96" height="8" rx="4"/><rect x="34" y="95" width="140" height="8" rx="4"/></g></svg>
-   {{LESSONS_TAG}}
-   <h3>Short lessons</h3>
-   <p>The full method, from marking a zone to managing the trade, in lessons short enough to actually finish.</p>
-   {{LESSONS_LINK}}
-  </article>
- </div>
- <div class="build-more reveal">
-  <span class="bm-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-  <p><b>And more in the works.</b> New tools and lessons, all built around one idea: fewer levels, better ones. The email list sees them first.</p>
-  <a class="sc-link" href="#signup" data-cta="building">Get early access →</a>
  </div>
 </section>
 
-<section class="final reveal">
- <svg class="lines" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120H1200M0 300H1200" stroke="rgba(130,220,193,.25)" stroke-dasharray="8 8"/></svg>
- <div class="eyebrow">Get the levels</div>
- <h2>Next Sunday's levels, in your inbox.</h2>
- <p>Plus the free 5-check checklist and early access when the platform opens. No account, no spam, one email a week.</p>
- {{SIGNUP:final}}
- <a class="yt-link" href="{{YOUTUBE_URL}}" target="_blank" rel="noopener" data-yt-loc="final">Or watch the breakdowns on YouTube →</a>
+<section class="strip strip-mail reveal" id="signup">
+ <div class="strip-text">
+  <div class="eyebrow">Weekly newsletter</div>
+  <h2 class="h3">Prepare for the trading week.</h2>
+  <p>Every Sunday: the week's key zones, market context and a review of previous setups, plus new lessons when available.</p>
+  {{SIGNUP:levels}}
+ </div>
+ {{EMAIL_PREVIEW}}
 </section>
 </main>
 
@@ -132,7 +124,7 @@
   </div>
   <div class="modal-scroll">
    <div class="modal-body" id="modalBody"></div>
-   <div class="modal-signup"><p><b>Get the levels every Sunday.</b> Early access when the platform opens.</p>{{SIGNUP:modal}}</div>
+   <div class="modal-signup"><p><b>Get the levels every Sunday.</b> The week's key zones and a review of previous setups.</p>{{SIGNUP:modal}}</div>
   </div>
  </div>
 </div>

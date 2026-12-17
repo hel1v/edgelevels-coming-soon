@@ -49,23 +49,27 @@ with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
 SITE = CFG["site_url"].rstrip("/")
 
 STATUSES = {
-    "active": ("Active", "Published. Waiting for price to reach the zone."),
-    "triggered": ("Triggered", "Price reached the zone. The idea is live."),
-    "worked": ("Worked", "The target was reached before the invalidation."),
-    "failed": ("Failed", "Price reached the zone, then hit the invalidation."),
-    "cancelled": ("Cancelled", "The idea lost its reason before price reached the zone."),
-    "expired": ("Expired", "Price never came back to the zone in time."),
+    "active": ("Active", "Price has yet to reach the zone."),
+    "triggered": ("Triggered", "Price has reached the zone."),
+    "worked": ("Target reached", "Price reached the target before the invalidation."),
+    "failed": ("Invalidated", "A 4-hour candle closed beyond the invalidation level before price reached the target."),
+    "cancelled": ("Cancelled", "Market conditions changed before price reached the zone, for example the Daily trend turned."),
+    "expired": ("Expired", "Price did not reach the zone within 10 trading days, or reached the target without reaching the zone first."),
 }
 GROUP = {"active": "active", "triggered": "active", "worked": "worked", "failed": "failed",
          "cancelled": "closed", "expired": "closed"}
 CRITERIA = [
-    ("imbalance", "Price left with force"),
-    ("structure_break", "It broke structure"),
-    ("fresh", "It's still fresh"),
-    ("daily_aligned", "The higher timeframe agrees"),
-    ("clear_invalidation", "You know where you're wrong"),
+    ("imbalance", "Strong departure"),
+    ("structure_break", "Break of structure"),
+    ("fresh", "Fresh zone"),
+    ("daily_aligned", "Higher timeframe alignment"),
+    ("clear_invalidation", "Clear invalidation"),
 ]
-TOPICS = ["Basics", "Zones", "Trend", "Risk", "Execution", "Mindset"]
+TOPICS = ["Market Mechanics", "Supply & Demand", "Market Structure", "Trading Math", "Risk Management",
+          "Execution", "Psychology"]
+# older names still accepted in lesson files
+TOPIC_ALIASES = {"Basics": "Market Mechanics", "Zones": "Supply & Demand", "Trend": "Market Structure",
+                 "Risk": "Risk Management", "Mindset": "Psychology"}
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 errors = []
@@ -267,7 +271,7 @@ def videos_html(vids):
     if not vids:
         return f'''<a class="vcard vcta" href="{yt}" target="_blank" rel="noopener" data-yt-loc="videos">
  <span class="vplay"><svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="14" fill="#ED939E"/><path d="M27 15v18l16-9z" fill="#fff"/></svg></span>
- <h3>Market breakdowns, 1-minute levels and lessons.</h3><p>New videos every week on the channel.</p></a>'''
+ <h3>Lessons, market analysis and trading research.</h3><p>New videos every week on the channel.</p></a>'''
     out = []
     for v in vids:
         title = esc(v["title"]) if v["title"] else "Watch on YouTube"
@@ -283,7 +287,7 @@ def ticker(levels):
     for L in levels[:2]:
         out.append(f'<a class="tick" href="{L["url"]}" data-slug="{L["slug"]}"><span class="tdot st-{L["status"]}-t"></span>'
                    f'<b>{esc(L["symbol"])} {esc(L["tf"])}</b><span class="tdir">{L["dir"].title()}</span><span class="st-{L["status"]}-t">{STATUSES[L["status"]][0]}</span>'
-                   + (f'<span class="ago">target hit · 1:{L["rr"]}</span>' if L["status"] == "worked"
+                   + (f'<span class="ago">target reached · 1:{L["rr"]}</span>' if L["status"] == "worked"
                       else f'<span class="ago">invalidated · −1R</span>' if L["status"] == "failed"
                       else f'<span class="ago" data-time="{L["date"]:%Y-%m-%dT%H:%M:00Z}">{nice_date(L["date"])}</span>') + '</a>')
     return ('<div class="ticker">' + "".join(out) + "</div>") if out else ""
@@ -304,9 +308,9 @@ def email_preview(levels):
  <div class="mail-top"><span class="mail-av"><svg viewBox="8 4 48 56"><path d="M16 10v43M32 6v52M48 13v40" stroke="#06100c" stroke-width="4" stroke-linecap="round"/><rect x="10" y="25" width="12" height="19" rx="2" fill="#06100c"/><rect x="26" y="15" width="12" height="25" rx="2" fill="#06100c"/><rect x="42" y="30" width="12" height="14" rx="2" fill="#06100c"/></svg></span>
   <div><b>Edge Levels</b><span>Sunday, 08:00</span></div>{'<em>Example</em>' if sample else ""}</div>
  <p class="mail-subj">This week's levels: {esc(names)}</p>
- <p class="mail-line">The zones worth watching this week, and how last week's played out.</p>
+ <p class="mail-line">This week's key zones, market context and a review of previous setups.</p>
  <ul class="mail-list">{li}</ul>
- <p class="mail-foot">Full reasoning for each level inside · 3 min read</p>
+ <p class="mail-foot">Charts and analysis · 3 min read</p>
 </div>'''
 
 
@@ -581,20 +585,20 @@ def detail(L, standalone):
   <div class="lv-titlerow"><{h} class="lv-title">{esc(L["symbol"])} <b>{esc(L["tf"])}</b></{h}>{chip(L["status"])}</div>
   <p class="lv-summary">{esc(L["summary"])}</p>
  </header>
- <figure class="lv-chart zoomable" tabindex="0" role="button" aria-label="Open the chart full screen">{img_tag(f'{L["url"]}/{L["chart"]}', f'{L["symbol"]} {L["tf"]} {L["zone_word"]} zone chart', L["chart_size"], lazy=False)}<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/></svg>Zoom</span></figure><p class="chart-credit">Chart: TradingView</p>
+ <figure class="lv-chart zoomable" tabindex="0" role="button" aria-label="Open the chart full screen">{img_tag(f'{L["url"]}/{L["chart"]}', f'{L["symbol"]} {L["tf"]} {L["zone_word"]} zone chart', L["chart_size"], lazy=False)}<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/></svg>Expand chart</span></figure><p class="chart-credit">Chart: TradingView</p>
  <dl class="lv-nums">
   <div><dt>Zone</dt><dd>{L["bottom"]} – {L["top"]}</dd></div>
   <div><dt>Invalidation</dt><dd class="red">{L["inv"]}</dd></div>
   <div><dt>Target</dt><dd class="mint">{L["target"]}</dd></div>
-  <div><dt>Risk : reward</dt><dd>1 : {L["rr"]}</dd></div>
+  <div><dt>Risk-to-reward</dt><dd>1 : {L["rr"]}</dd></div>
  </dl>
  <p class="lv-status-note">{chip(L["status"])} {esc(tip)}{(' <b class="lead-t">' + L["lead"] + '.</b>') if L["lead"] else ""}</p>
- <section class="lv-sec"><h3>Why it's an Edge Level</h3><ul class="lv-checks">{checks}</ul></section>
- <section class="lv-sec lv-body"><h3>The reasoning</h3>{L["body"]}</section>
+ <section class="lv-sec"><h3>Setup criteria</h3><ul class="lv-checks">{checks}</ul></section>
+ <section class="lv-sec lv-body"><h3>Market analysis</h3>{L["body"]}</section>
  {video}
  {after}
- <section class="lv-sec"><h3>Log</h3><ol class="lv-log">{"".join(log)}</ol>
-  <p class="lv-fine">The original reasoning is never edited. Changes are added to this log with their date.</p></section>
+ <section class="lv-sec"><h3>Analysis history</h3><ol class="lv-log">{"".join(log)}</ol>
+  <p class="lv-fine">The original analysis is preserved. Subsequent updates are listed here.</p></section>
  <div class="lv-share"><button class="btn ghost sm copy-link" data-url="{abs_url}" data-title="{esc(L["title"])}" data-level="{L["slug"]}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M5 8l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L8.5 11.5M11 8l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5L7.5 4.5"/></svg><span>Copy link</span></button></div>
  <p class="lv-risk">Educational example of a method, not a trade instruction. Levels and outcomes are hypothetical and do not represent live trading results.</p>
 </article>'''
@@ -605,23 +609,24 @@ def scoreboard(levels, link=True, note=False):
     if not levels or closed < int(CFG.get("scoreboard_min_closed", 5)):
         if note:
             return (f'<p class="score-note">Tracking since <b>{esc(CFG.get("tracking_since", ""))}</b>. '
-                    f'The scoreboard appears after {int(CFG.get("scoreboard_min_closed", 5))} closed levels, wins and losses counted.</p>')
+                    f'Summary statistics will be available after the first {int(CFG.get("scoreboard_min_closed", 5))} completed setups.</p>')
         return ""
     n = len(levels)
     c = {g: sum(1 for L in levels if GROUP[L["status"]] == g) for g in ("active", "worked", "failed")}
     return (f'<div class="score"><span class="sc"><b>{n}</b> level{"s" if n != 1 else ""} published</span>'
             f'<span class="sc st-active-t"><b>{c["active"]}</b> active</span>'
-            f'<span class="sc st-worked-t"><b>{c["worked"]}</b> worked</span>'
-            f'<span class="sc st-failed-t"><b>{c["failed"]}</b> failed</span>'
-            + (f'<a class="sc-link" href="/levels#how">How we track →</a>' if link else "") + '</div>')
+            f'<span class="sc st-worked-t"><b>{c["worked"]}</b> target reached</span>'
+            f'<span class="sc st-failed-t"><b>{c["failed"]}</b> invalidated</span>'
+            + (f'<a class="sc-link" href="/levels#how">Explore the methodology →</a>' if link else "") + '</div>'
+            '<p class="score-note">Hypothetical setups for education, not live trades. Small samples can change quickly.</p>')
 
 
 CHECK_TIPS = {
-    "imbalance": "A sharp move away from the zone, fast enough to leave an imbalance behind.",
-    "structure_break": "The move took out the last swing high or low.",
-    "fresh": "Price hasn't been back to the zone since.",
-    "daily_aligned": "The Daily trend points the same way.",
-    "clear_invalidation": "A clear invalidation just beyond the zone. If price closes through, the idea is dead.",
+    "imbalance": "Price moved sharply away from the zone, leaving a visible imbalance.",
+    "structure_break": "The move broke a previous swing high or low.",
+    "fresh": "Price has yet to revisit the zone since the initial move.",
+    "daily_aligned": "The setup aligns with the prevailing Daily trend.",
+    "clear_invalidation": "A specific price level defines when the original analysis is no longer valid.",
 }
 
 
@@ -630,8 +635,8 @@ def checks_row():
         f'<button class="ck" type="button" aria-describedby="tip-{k}"><i>0{n}</i>{esc(label)}'
         f'<span class="ck-tip" role="tooltip" id="tip-{k}">{esc(CHECK_TIPS[k])}</span></button>'
         for n, (k, label) in enumerate(CRITERIA, 1))
-    return (f'<div class="checks reveal"><p class="checks-lead"><b>Every Edge Level passes 5 checks</b> and offers at least 1:2.</p>'
-            f'<div class="checks-row">{items}</div><a class="sc-link" href="/levels#how">How we track →</a></div>')
+    return (f'<div class="checks reveal"><p class="checks-lead"><b>How we select each level:</b> five conditions and a minimum planned risk-to-reward of 1:2.</p>'
+            f'<div class="checks-row">{items}</div><a class="sc-link" href="/levels#how">Explore the methodology →</a></div>')
 
 
 def data_blob(levels):
@@ -825,6 +830,7 @@ def load_lesson(folder):
         return None
     X["date"], X["has_time"] = d
     X["topic"] = str(fm["topic"]).strip()
+    X["topic"] = TOPIC_ALIASES.get(X["topic"], X["topic"])
     if X["topic"] not in TOPICS:
         lfail(folder, f'"topic" must be one of: {", ".join(TOPICS)}')
     num_raw = str(fm.get("number") or "").strip()
@@ -853,7 +859,7 @@ def load_lesson(folder):
         return (f'<figure class="lfig zoomable" tabindex="0" role="button" aria-label="Open the image full screen">{tag}'
                 f'<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" '
                 f'stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/>'
-                f'</svg>Zoom</span>{cap}</figure>')
+                f'</svg>Expand</span>{cap}</figure>')
     body = re.sub(r"<p>\s*(<img[^>]*>)\s*</p>", figure, body)
     X["body"] = body
     cover = str(fm.get("cover") or "").strip().removeprefix("./")
@@ -1097,17 +1103,15 @@ def main():
     home = home.replace("{{CHECKS}}", checks_row())
     home = home.replace("{{EMAIL_PREVIEW}}", email_preview(levels))
     home = home.replace("{{VIDEOS}}", videos_html(youtube_videos()))
-    if lessons:
-        home = home.replace("{{LESSONS_TAG}}", f'<span class="soon live">{len(lessons)} lesson{"s" if len(lessons) != 1 else ""} live</span>')
-        home = home.replace("{{LESSONS_LINK}}", '<a class="sc-link bc-link" href="/lessons" data-cta="lessons-card">Start learning →</a>')
-    else:
-        home = home.replace("{{LESSONS_TAG}}", '<span class="soon">In progress</span>').replace("{{LESSONS_LINK}}", "")
+    recent = sorted(lessons, key=lambda X: X["date"], reverse=True)[:3]
+    home = home.replace("{{LATEST_LESSONS}}", "".join(lesson_card(X) for X in recent))
+    home = home.replace("{{HAS_LESSONS}}", "" if recent else "hidden")
     write("index.html", chrome(home))
 
     # archive
     arch = read(os.path.join(SRC, "levels.html"))
-    arch = arch.replace("{{HEAD}}", head("All levels — wins and losses | Edge Levels",
-                                         "Every Edge Level we have published, with the reasoning and what happened next. The ones that failed stay up too.",
+    arch = arch.replace("{{HEAD}}", head("Supply and Demand Levels — Forex, Indices and Gold | Edge Levels",
+                                         "Current and historical supply and demand setups across forex, indices and gold, each with a chart, the reasoning and the conditions that would invalidate it.",
                                          SITE + "/levels", og_default))
     arch = arch.replace("{{SCOREBOARD}}", scoreboard(levels, note=True))
     arch = arch.replace("{{CARDS}}", "".join(card(L) for L in levels) if levels else empty)
@@ -1133,7 +1137,7 @@ def main():
         p = tpl.replace("{{HEAD}}", head(page_title(L), L["summary"], SITE + L["url"],
                                          SITE + L["url"] + "/" + L["chart"], "article", extra))
         p = p.replace("{{DETAIL}}", detail(L, True)).replace("{{SLUG}}", L["slug"]).replace("{{CRUMB}}", esc(f'{L["symbol"]} {L["tf"]}'))
-        p = p.replace("{{MORE}}", ('<section class="more-levels"><div class="eyebrow">More levels</div><div class="grid" data-stagger>'
+        p = p.replace("{{MORE}}", ('<section class="more-levels"><div class="eyebrow">Related levels</div><div class="grid" data-stagger>'
                                    + "".join(card(o) for o in others) + '</div><a class="more" href="/levels">See all levels →</a></section>')
                       if others else "")
         p = p.replace("{{LEVEL_DATA}}", data_blob(others))

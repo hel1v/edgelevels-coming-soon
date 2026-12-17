@@ -7,41 +7,44 @@
 {{TOPBAR}}
 <main>
 <section class="page-head">
- <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><b aria-current="page">All levels</b></nav>
- <div class="eyebrow">Track record</div>
- <h1 class="h1-sm">Every level.<br><span class="muted-t">Including the ones that failed.</span></h1>
- <p class="intro">Forex, indices and gold, {{TIMEFRAMES}}. Each zone is published before price gets there, with the reasoning written down. The outcome is added later and nothing gets deleted.</p>
+ <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><b aria-current="page">Levels</b></nav>
+ <div class="eyebrow">Market analysis</div>
+ <h1 class="h1-sm">Supply and demand <span class="muted-t">levels</span></h1>
+ <p class="intro">Browse current and historical setups across forex, indices and gold, {{TIMEFRAMES}}. Each analysis includes a chart, the market context and the conditions that would invalidate the setup.</p>
  {{SCOREBOARD}}
 </section>
 
 <section class="archive {{HAS_LEVELS}}" id="all">
  <div class="filters" role="group" aria-label="Filter levels" data-filter-for="grid">
-  <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Worked</button><button class="fchip" data-filter="failed">Failed</button><button class="fchip" data-filter="closed">Cancelled / expired</button>
+  <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Target reached</button><button class="fchip" data-filter="failed">Invalidated</button><button class="fchip" data-filter="closed">Cancelled / expired</button>
  </div>
  <div class="grid" id="grid" data-stagger>{{CARDS}}<div class="card empty filter-empty" hidden><h3>Nothing here yet.</h3><p>No levels with this status so far.</p></div></div>
 </section>
 
 <section class="how" id="how">
  <div class="how-text">
-  <div class="eyebrow">How we track</div>
-  <h2 class="h3">The rules are fixed before the trade.</h2>
-  <p>A level only gets published if it passes all five checks and offers at least 1:2 risk to reward. Entry is the edge of the zone, invalidation is just beyond it, and the target is set on publication. From there, price decides the status.</p>
+  <div class="eyebrow">Methodology</div>
+  <h2 class="h3">How we select each level</h2>
+  <p>We evaluate five conditions and look for a minimum planned risk-to-reward ratio of 1:2. The reference entry is the edge of the zone, the invalidation sits just beyond it and the target is set when the level is published.</p>
   <ol class="five">
-   <li><b>Price left with force.</b> A sharp move away from the zone, fast enough to leave an imbalance behind.</li>
-   <li><b>It broke structure.</b> The move took out the last swing.</li>
-   <li><b>It's still fresh.</b> Price hasn't been back since.</li>
-   <li><b>The higher timeframe agrees.</b> The Daily trend points the same way.</li>
-   <li><b>You know where you're wrong.</b> A clear invalidation just beyond the zone.</li>
+   <li><b>Strong departure.</b> Price moved sharply away from the zone, leaving a visible imbalance.</li>
+   <li><b>Break of structure.</b> The move broke a previous swing high or low.</li>
+   <li><b>Fresh zone.</b> Price has yet to revisit the zone since the initial move.</li>
+   <li><b>Higher timeframe alignment.</b> The setup aligns with the prevailing Daily trend.</li>
+   <li><b>Clear invalidation.</b> A specific price level defines when the original analysis is no longer valid.</li>
   </ol>
+  <h3 class="h4">How levels are evaluated</h3>
+  <p>We track price against each setup and update its status. A setup is invalidated when a 4-hour candle closes beyond the invalidation level, so a loss can end up larger than the planned risk. If the target and the invalidation fall in the same 4-hour candle, we count the setup as invalidated. A setup expires if price does not reach the zone within 10 trading days, or reaches the target without reaching the zone first. Expired and cancelled setups are not counted as wins or losses.</p>
+  <p>The original analysis remains available alongside dated updates.</p>
  </div>
  <ul class="status-list">{{STATUS_LIST}}</ul>
 </section>
 
 <section class="strip" id="signup">
  <div class="strip-text">
-  <div class="eyebrow">Weekly email</div>
-  <h2 class="h3">Get the levels every Sunday.</h2>
-  <p>Start with the free 5-check checklist. Then every Sunday, the week's levels and how last week's played out, in your inbox.</p>
+  <div class="eyebrow">Weekly newsletter</div>
+  <h2 class="h3">Prepare for the trading week.</h2>
+  <p>Every Sunday: the week's key zones, market context and a review of previous setups, plus new lessons when available.</p>
  </div>
  {{SIGNUP:archive}}
 </section>
@@ -60,7 +63,7 @@
   </div>
   <div class="modal-scroll">
    <div class="modal-body" id="modalBody"></div>
-   <div class="modal-signup"><p><b>Get the levels every Sunday.</b> Early access when the platform opens.</p>{{SIGNUP:modal}}</div>
+   <div class="modal-signup"><p><b>Get the levels every Sunday.</b> The week's key zones and a review of previous setups.</p>{{SIGNUP:modal}}</div>
   </div>
  </div>
 </div>

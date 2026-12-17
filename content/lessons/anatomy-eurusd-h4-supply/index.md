@@ -1,7 +1,7 @@
 ---
 title: "Anatomy of an Edge Level: EURUSD H4 supply"
-summary: "A look back at a EURUSD supply zone from December: how it passed the five checks, why we waited five days for price to come back, and how it played out."
-topic: Zones
+summary: "A EURUSD case study: how the zone met the five setup criteria, the market structure around it and the price reaction that followed."
+topic: Supply & Demand
 number: ''
 published: 2026-12-13 20:30
 youtube: ''
