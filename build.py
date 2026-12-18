@@ -772,11 +772,17 @@ CHECK_TIPS = {
 
 def checks_row():
     items = "".join(
-        f'<button class="ck" type="button" aria-describedby="tip-{k}"><i>0{n}</i>{esc(label)}'
-        f'<span class="ck-tip" role="tooltip" id="tip-{k}">{esc(CHECK_TIPS[k])}</span></button>'
+        f'<div class="ck"><i>0{n}</i><h3>{esc(label)}</h3><p>{esc(CHECK_TIPS[k])}</p></div>'
         for n, (k, label) in enumerate(CRITERIA, 1))
-    return (f'<div class="checks reveal"><p class="checks-lead"><b>Selection criteria</b></p>'
-            f'<div class="checks-row">{items}</div><a class="sc-link" href="/levels#how">Explore the methodology →</a></div>')
+    controls = "".join(
+        f'<button type="button" class="ctl" data-step="{step}" aria-label="{name} criterion">'
+        f'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{path}"/></svg></button>'
+        for step, name, path in [(-1, "Previous", "M10 3L5 8l5 5"), (1, "Next", "M6 3l5 5-5 5")])
+    return (f'<div class="checks reveal" role="region" aria-label="Selection criteria">'
+            f'<div class="checks-lead"><b>Selection criteria</b><div class="ck-nav">{controls}</div></div>'
+            f'<div class="ck-window"><div class="checks-row">{items}</div></div>'
+            f'<span class="sr" aria-live="polite" aria-atomic="true"></span>'
+            f'<a class="sc-link" href="/levels#how">Explore the methodology →</a></div>')
 
 
 def data_blob(levels):

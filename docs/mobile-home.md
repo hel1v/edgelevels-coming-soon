@@ -44,3 +44,9 @@ A pedido do proprietário, a abertura ficou sem a legenda do gráfico e o contro
 - /levels#one-r explica a referência e o fechamento H4. Nas análises públicas, abrir o detalhe de 1R no modal e na página individual. Verificar a distância absoluta entre entrada e invalidação. A entrada explícita prevalece sobre o padrão (borda superior para compra, inferior para venda). Nenhuma mudança nas regras de cálculo ou acesso.
 - QA local com feed vazio e sem buscar vídeos externos. Conferir menu, links, foco, modal e largura entre 320 e 1366 px. Conferidas as quatro distâncias de 1R.
 - Pendências do proprietário para outra etapa incluem separar e testar os destinos no Kit, validar dados reais de tendência e trabalhar histórico e estatísticas. Os textos novos dos botões não alteram o envio.
+
+## 18 dez 2026 · Critérios e alertas
+
+- A home usa os cinco itens de CRITERIA e CHECK_TIPS em um carrossel circular, com texto sempre visível no cartão central. Sem JS, os cinco ficam em lista. O gesto horizontal usa Pointer Events e preserva rolagem vertical e zoom. Há setas, teclado, toque nas laterais e suporte a movimento reduzido.
+- Em src/index.html os dois alertas SVG de Live alerts têm mais espaço interno. Conferir a margem do texto após mudanças de fonte.
+- Teste local no Chromium em 320, 360, 390, 768 e 1366 px. Conferir a volta 1 ↔ 5, ambas as prévias e a largura dos textos SVG após carregar fontes.

@@ -87,6 +87,63 @@
     });
   });
 
+  /* Selection criteria: centre the current card and recycle the two offscreen slots. */
+  $$('.checks').forEach(root => {
+    const viewport = $('.ck-window', root);
+    const cards = $$('.ck', root);
+    const count = cards.length;
+    if (!viewport || count !== 5) return;
+    let index = 0, drag = null;
+    function move(step) {
+      index = (index + count + step) % count;
+      cards.forEach((card, i) => {
+        const slot = (i - index + count + 2) % count - 2;
+        // The card crossing from one far edge to the other must never slide through the centre.
+        card.classList.toggle('wrap', Math.abs(slot - Number(card.dataset.slot)) > 1);
+        card.dataset.slot = slot;
+        card.style.setProperty('--slot', slot);
+        card.setAttribute('aria-hidden', String(slot !== 0));
+      });
+      if (step) $('.sr', root).textContent = (index+1) + ' of ' + count + '. ' +
+        $('h3', cards[index]).textContent + '. ' + $('p', cards[index]).textContent;
+    }
+    move(0);
+    root.classList.add('cycling');
+    root.setAttribute('aria-roledescription', 'carousel');
+    $$('[data-step]', root).forEach(btn => btn.addEventListener('click', () => move(+btn.dataset.step)));
+    root.addEventListener('keydown', e => {
+      if (!['ArrowLeft','ArrowRight'].includes(e.key) || drag) return;
+      e.preventDefault();
+      move(e.key === 'ArrowRight' ? 1 : -1);
+    });
+    viewport.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0 || drag) return;
+      viewport.setPointerCapture(e.pointerId);
+      drag = {id:e.pointerId, x:e.clientX, width:cards[index].offsetWidth,
+              side:Number(e.target.closest('.ck')?.dataset.slot || 0)};
+      root.classList.add('dragging');
+    });
+    viewport.addEventListener('pointermove', e => {
+      if (drag?.id !== e.pointerId) return;
+      const dx = Math.max(-drag.width, Math.min(drag.width, e.clientX - drag.x));
+      viewport.style.setProperty('--drag', dx + 'px');
+    });
+    function finish(e) {
+      if (drag?.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x;
+      let step = 0;
+      if (e.type === 'pointerup') {
+        if (Math.abs(dx) > Math.min(48, drag.width * .14)) step = -Math.sign(dx);
+        else if (Math.abs(dx) < 6) step = Math.sign(drag.side);
+      }
+      drag = null;
+      root.classList.remove('dragging');
+      viewport.style.removeProperty('--drag');
+      move(step);
+    }
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type => viewport.addEventListener(type, finish));
+  });
+
   /* rail arrows */
   const arrows = $$('[data-rail]');
   function updateArrows() {
