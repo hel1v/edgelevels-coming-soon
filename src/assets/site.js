@@ -260,10 +260,10 @@
     lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
   }
   document.addEventListener('click', e => {
-    const card = e.target.closest('a.card[data-slug], a.hp-zone[data-slug]');
+    const card = e.target.closest('a.card[data-slug], .hp-zone a[data-slug]');
     if (card && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
       if (modal && !modal.hidden) closeLevel({ fromPop: true, instant: true });
-      if (openLevel(card.dataset.slug, { from: 'card' })) { e.preventDefault(); growFrom(card); }
+      if (openLevel(card.dataset.slug, { from: 'card' })) { e.preventDefault(); growFrom(card.closest(".hp-zone") || card); }
       return;
     }
     if (e.target.closest('[data-close]')) closeLevel();
@@ -305,8 +305,9 @@
   if (page) track('level_open', { level: page, from: 'direct' });
 
   /* chart full screen with zoom */
-  let lb = null;
+  let lb = null, zoomTrigger = null;
   function openLb(src, alt) {
+    zoomTrigger = document.activeElement;
     if (!lb) {
       lb = document.createElement('div');
       lb.className = 'lb'; lb.hidden = true;
@@ -336,6 +337,7 @@
   function closeLb() {
     if (!lb || lb.hidden) return;
     lb.hidden = true;
+    zoomTrigger?.focus({ preventScroll: true });
     if (!modal || modal.hidden) document.body.classList.remove('locked');
   }
   document.addEventListener('click', e => {

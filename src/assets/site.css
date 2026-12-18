@@ -81,7 +81,8 @@ h2.h3,.h3{font-size:clamp(26px,3.2vw,36px);letter-spacing:-.03em;line-height:1.1
 h1{font-size:clamp(50px,9.5vw,110px);font-weight:800;letter-spacing:-.045em;line-height:1}
 h1 b{font-weight:300;color:var(--gray)}
 .tagline{margin-top:22px;font:600 clamp(18px,2.4vw,24px)/1.3 Manrope,sans-serif;letter-spacing:-.01em;color:var(--text)}
-.tagline em{font-style:normal;background:linear-gradient(90deg,#82DCC1,#9DCBE9 55%,#B5A5E5);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root{--accent-gradient:linear-gradient(90deg,#82DCC1,#9DCBE9 55%,#B5A5E5)}
+.tagline em,.pro-word{font-style:normal;background:var(--accent-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{margin:18px auto 0;max-width:620px;color:var(--soft);font-size:clamp(16px,2vw,18px)}
 .ctas{margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .scroll{position:absolute;left:50%;bottom:28px;z-index:2;transform:translateX(-50%);width:24px;height:38px;border:2px solid rgba(169,182,198,.35);border-radius:14px}
@@ -804,7 +805,11 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 
 /* Keep the decorative market separate from the dated analysis. */
 .hp-chart{display:block;width:100%;height:auto;max-height:235px;object-fit:contain;background:var(--bg);border-radius:8px}
-.hero-panel:has(.trow.has) .hp-chart{display:none}
+.hp-zone{position:relative}
+.hp-ztop a::after{content:"";position:absolute;inset:0}
+.hp-zone .zoomable{z-index:1;display:block;width:100%;border-radius:8px}
+.hp-zone .zoomable:focus-visible .zoom-hint{opacity:1}
+.hero-panel:has(.trow.has) .zoomable{display:none}
 .hp-head2{margin-top:0}
 .hp-zone{font-variant-numeric:tabular-nums}
 .hero-panel:not(:has(.trow.has)) .hp-zone{padding:6px 0 0;border:0;background:none}
@@ -813,7 +818,7 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 .hero-split h1{text-wrap:balance}
 .hero::before,.hero::after{pointer-events:none}
 @media(min-width:701px){
- .hero #chart{opacity:.32;mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.35) 40%,black 75%)}
+ .hero #chart{opacity:.6;mask-image:linear-gradient(90deg,#0009,transparent 13%,#0001 39%,#000c 54%,#0006 75%,black 94%)}
  .hero{padding-inline:var(--pad);min-height:76svh}
  .home .levels{padding-top:44px}
 }
@@ -863,7 +868,9 @@ body:has(#trend-guide[open]){overflow:hidden}
 
 /* Research navigation and tracking notes */
 @media(min-width:901px){
- .top .nav .yt{display:none}
+ .top .nav .yt{width:42px;height:42px;justify-content:center;padding:0;border-radius:11px;background:var(--surface2)}
+ .top .nav .yt span{display:none}
+ .top .yt svg{width:20px;height:auto}
  .top .nav{gap:clamp(16px,2vw,28px)}
 }
 @media(max-width:360px){
@@ -882,3 +889,28 @@ body:has(#trend-guide[open]){overflow:hidden}
 .r-detail p{margin-bottom:5px}
 .r-example{font-size:15px;font-variant-numeric:tabular-nums}
 .r-example strong{color:var(--mint)}
+
+.nav .pro-word{font-weight:800}
+.btn.pro-link{border:1px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,var(--accent-gradient) border-box;color:var(--text)}
+.btn.pro-link:hover{transform:translateY(-2px);color:var(--mint)}
+@media(forced-colors:active){.pro-word,.tagline em{color:inherit}}
+@media(min-width:901px){
+ .top{padding-inline:max(var(--pad),calc((100% - var(--max))/2 + var(--pad)))}
+ .hero-panel{min-width:0}
+ .hp-zone{min-width:0;grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:1200px){
+ :root{--max:1560px}
+ .hero-split h1{font-size:clamp(62px,4.45vw,76px)}
+ .hero-split .lead{font-size:clamp(18px,1.24vw,20px);max-width:28em}
+ .hp-chart{max-height:320px}
+ .hero-panel{padding:clamp(16px,1.25vw,22px)}
+ .home .rail>.card:not(.empty){flex-basis:calc((100% - 54px)/4)}
+ .home .rail-wrap{margin-inline:0}
+ .home .rail{padding-inline:0;scroll-padding-inline:0}
+}
+@media(min-width:901px) and (max-width:1679px){
+ .hero::before{background:linear-gradient(rgba(9,14,23,.7),transparent 16%)}
+ .hero #chart{mask-image:linear-gradient(90deg,#0004,transparent 8%,#0001 40%,#000c 55%,transparent 65%)}
+}
+.home .sec-tools .arrows:has(.ctl:disabled):not(:has(.ctl:enabled)){display:none}

@@ -594,11 +594,11 @@ def hero_panel(levels):
     if L:
         res = (f'<span class="hp-r"><b>{L["max_r"]:g}R</b> max reached</span>' if L["max_r"] is not None
                else f'<span class="hp-r">{chip(L["status"])}</span>')
-        chart = img_tag(f'{L["url"]}/{L["thumb"]}', '', L["thumb_size"], cls="hp-chart")
-        zone = (f'<a class="hp-zone" href="{L["url"]}" data-slug="{L["slug"]}"><div class="hp-ztop"><b>{esc(L["symbol"])}</b>'
+        chart = img_tag(f'{L["url"]}/{L["chart"]}', f'{L["symbol"]} {L["tf"]} chart', L["chart_size"], cls="hp-chart")
+        zone = (f'<div class="hp-zone"><div class="hp-ztop"><a href="{L["url"]}" data-slug="{L["slug"]}"><b>{esc(L["symbol"])}</b></a>'
                 f'<span class="tf">{esc(L["tf"])}</span>{dir_tag(L)}</div>'
-                f'{chart}<div class="hp-band {L["dir"]}"><span>{L["zone_word"].title()} zone</span><b>{L["bottom"]} – {L["top"]}</b></div>'
-                f'<div class="hp-zfoot"><span>Invalidation <b>{L["inv"]}</b></span>{res}</div></a>')
+                f'<button type="button" class="zoomable" aria-label="Expand {esc(L["symbol"])} chart">{chart}<span class="zoom-hint">Expand chart</span></button><div class="hp-band {L["dir"]}"><span>{L["zone_word"].title()} zone</span><b>{L["bottom"]} – {L["top"]}</b></div>'
+                f'<div class="hp-zfoot"><span>Invalidation <b>{L["inv"]}</b></span>{res}</div></div>')
     return (f'<div class="hero-panel" data-trend aria-label="Market preview">'
             f'<div class="hp-head"><span class="hp-dot"></span>Trend strength · Daily</div>{rows}'
             f'<div class="hp-head hp-head2">Latest zone{(" · " + nice_date(L["date"])) if L else ""}</div>{zone}</div>')

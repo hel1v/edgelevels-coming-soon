@@ -56,3 +56,10 @@ A pedido do proprietário, a abertura ficou sem a legenda do gráfico e o contro
 - Em src/index.html a ilustração começa perto do primeiro retorno à demanda. Alterna exemplos de reação e rompimento, com variações de direção, aproximação, impulso e pavios. A sequência é sintética e independente do feed, estatísticas e critérios de produção.
 - A escala móvel usa a faixa existente, com margem reservada à etiqueta, espaçamento maior entre candles e contraste mais forte. Removidas as linhas aleatórias. A zona já aparece na primeira renderização, inclusive com movimento reduzido.
 - QA em Chromium de 320 a 1366 px, com revisão visual da abertura, retorno e reação. Verificar também troca oferta/demanda e desaparecimento da zona após fechamento além do limite. Localmente a busca de vídeos externos foi desativada.
+
+## 18 dez 2026 · Desktop e identidade Pro
+
+- Cabeçalho alinhado ao conteúdo e botão YouTube visível acima de 900 px. O menu móvel mantém o link. Pro compartilha o degradê de matter no menu, rodapé, seção da home e título da página Pro. Explore Pro usa borda em degradê. O cadastro gratuito mantém a cor sólida.
+- Largura máxima de 1560 px em telas grandes. Quatro cartões por vez a partir de 1200 px. A animação fica entre colunas em notebooks e se estende à direita em telas de 1680 px ou mais.
+- A imagem da análise no painel abre o gráfico integral. O restante do cartão abre a análise. Manter a imagem oculta com leituras reais de tendência conforme regra anterior.
+- QA local em Chromium, 320 a 2560 px, com feed vazio e sem buscar vídeos externos. Testados menu, destino do YouTube, estilos Pro, ampliação, Escape e abertura da análise.
