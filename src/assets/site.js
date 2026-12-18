@@ -17,22 +17,34 @@
     if (p && p !== '' && (here === p || here.startsWith(p + '/')) && !a.getAttribute('href').includes('#')) { a.classList.add('on'); a.setAttribute('aria-current', 'page'); }
   });
 
-  /* "published 2 days ago" */
-  $$('[data-time]').forEach(el => {
-    const t = Date.parse(el.dataset.time);
-    if (isNaN(t)) return;
-    const h = (Date.now() - t) / 36e5;
-    if (h < 0) return;
-    el.textContent = h < 1 ? 'published just now' : h < 24 ? `published ${Math.round(h)}h ago`
-      : h < 48 ? 'published yesterday' : `published ${Math.round(h / 24)} days ago`;
-  });
-
   /* top bar */
   const top = $('#top');
   if (top) {
     const onScroll = () => top.classList.toggle('solid', scrollY > 40);
     addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+  }
+
+  const toggle = $('.menu-toggle');
+  if (toggle) {
+    const menu = $('#site-menu');
+    const close = () => toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('click', e => {
+      if (!toggle.contains(e.target)) close();
+    });
+    document.addEventListener('focusin', e => {
+      if (!toggle.contains(e.target) && !menu.contains(e.target)) close();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        close();
+        toggle.focus();
+      }
+    });
+    matchMedia('(max-width: 900px)').addEventListener('change', close);
   }
 
   /* reveal on scroll */
@@ -51,12 +63,15 @@
 
   /* filters */
   $$('.filters').forEach(group => {
+    const syncFilters = () => $$('.fchip', group).forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('on'))));
+    syncFilters();
     const target = document.getElementById(group.dataset.filterFor);
     if (!target) return;
     group.addEventListener('click', e => {
       const b = e.target.closest('.fchip');
       if (!b) return;
       $$('.fchip', group).forEach(x => x.classList.toggle('on', x === b));
+      syncFilters();
       const f = b.dataset.filter;
       let shown = 0;
       $$('a.card', target).forEach(c => {
@@ -188,7 +203,7 @@
     lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
   }
   document.addEventListener('click', e => {
-    const card = e.target.closest('a.card[data-slug], a.tick[data-slug]');
+    const card = e.target.closest('a.card[data-slug], a.hp-zone[data-slug]');
     if (card && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
       if (modal && !modal.hidden) closeLevel({ fromPop: true, instant: true });
       if (openLevel(card.dataset.slug, { from: 'card' })) { e.preventDefault(); growFrom(card); }
@@ -390,7 +405,7 @@
       if (!d || !d.assets) return;
       let last = 0, any = false;
       d.assets.forEach(a => {
-        if (!a.dir) return;
+        if (!DIR[a.dir]) return;
         any = true; last = Math.max(last, a.t || 0);
         tgrids.forEach(g => {
           const row = $('.trow[data-sym="' + a.symbol + '"]', g);
@@ -398,7 +413,7 @@
           const [txt, cls] = DIR[a.dir] || ['–', ''];
           const dir = $('[data-dir]', row); dir.textContent = txt; dir.className = 'tdirx ' + cls;
           row.classList.add('has', cls);
-          if (a.score != null) {
+          if (a.score != null && $('[data-score]', row)) {
             row.dataset.score = a.score;
             $('[data-score]', row).textContent = Number(a.score).toFixed(1);
             $('.tbar i', row).style.width = (a.score * 10) + '%';
@@ -407,7 +422,13 @@
       });
       // strongest trends first, locked ones after
       const g = $('#trend [data-trend]');
-      if (g) $$('.trow', g).sort((x, y) => (+y.dataset.score || -1) - (+x.dataset.score || -1)).forEach(r => g.appendChild(r));
+      if (g) {
+        $$('.trow:not(.has)', g).forEach(row => row.remove());
+        const rows = $$('.trow', g);
+        rows.sort((x, y) => (y.dataset.score ?? -1) - (x.dataset.score ?? -1)).forEach(r => g.appendChild(r));
+        if (tmore && rows.length <= 5) tmore.remove();
+        else if (tmore) tmore.textContent = 'Show all ' + rows.length + ' markets';
+      }
       const upd = $('[data-trend-upd]');
       if (any && upd) upd.textContent = 'Updated ' + ago(last) + '.';
     }).catch(() => {});

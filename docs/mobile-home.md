@@ -1,0 +1,29 @@
+# Edge Levels • passagem de trabalho para Claude • 18/12/2026
+
+Base Git 8664b13 (main). Trabalho local na branch codex/mobile-home.
+Antes de continuar, confira git status e preserve ajustes locais ainda sem commit.
+Se este documento já estiver na árvore, confira o histórico antes de reaplicar o patch.
+
+## Mudanças
+
+- src/index.html e src/assets/site.css — removidos o fade e o deslocamento da abertura durante a rolagem. Até 700 px o canvas ocupa uma faixa própria após os botões. Acima disso continua como fundo. Mantida a preferência por movimento reduzido. Até 900 px a prévia e o ticker duplicados ficam ocultos.
+- Texto inicial mais curto, inscrição gratuita em destaque, Explore levels como link. Latest levels vem antes de Trend strength. Cadastro sem animação de entrada para funcionar diretamente em /#signup.
+- src/partials/topbar.html e src/assets/site.js — marca e inscrição visíveis, menu recolhível até 900 px com Pro, Trend e navegação anterior. Fecha com Escape, perda de foco ou clique externo.
+- Sem dados, a grade de tendência fica oculta e a nota permanece. A prévia desktop mantém a zona mais recente. Com dados parciais aparecem os mercados disponíveis. Score zero é válido.
+- build.py, src/index.html e src/levels.html — filtro Touched usa o status interno triggered. O resumo mantém a contagem original de zonas em aberto. Nenhuma alteração em cálculos de R, níveis, preços, API ou pagamentos.
+
+## Verificação e continuidade
+
+Build local com quatro aulas e quatro análises, feed externo do YouTube desativado no teste. Chromium em 320, 360, 390, 430, 700, 768, 901 e 1366 px. Menu, Escape, largura, CTA, rolagem e abertura direta de /#signup. API simulada com 0, 1 e 10 mercados. Touched testado no estado vazio e retorno a All. Validar com zona tocada real, celular físico, API e feed reais. Nenhuma inscrição enviada.
+
+Após integrar, executar python build.py e revisar a home e /levels. Verificar publicação no Railway separadamente. Evitar sobrescrever o trabalho que tenha ficado apenas no computador do proprietário.
+
+## Refinamento visual • 18/12/2026
+
+O primeiro envio ao GitHub foi concluído na branch codex/mobile-home, commit d2b59b5 (mesma árvore do 7ddb967 local). Não reaplique o patch do ZIP. Use o histórico remoto como referência.
+
+- Home — o destaque de desktop usa a miniatura e a data da análise pública mais recente enquanto o painel aguarda dados. Clique abre a mesma análise dos cartões. O gráfico de fundo é ilustrativo e não exibe cotações simuladas. A animação aceita pausa e respeita movimento reduzido. Retiramos os chips de publicação repetidos.
+- Celular — agrupamos os filtros, ajustamos a largura dos cartões e separamos os valores dos rótulos. A explicação do método usa uma lista compacta. A comparação do Pro agrupa os planos por recurso. A seção Pro vem após a metodologia e antes das aulas.
+- Conteúdo — textos mais curtos em inglês. A lista de espera comunica aviso de abertura, sem garantir a vaga de fundador. Preços e número de vagas preservados. Alterado apenas o resumo da aula sobre contraparte. Miniaturas de aulas passam a preservar a imagem inteira.
+- Testes locais no Chromium — 4 análises e 4 aulas, 8 larguras na home, 5 larguras em Pro, aulas, arquivo e detalhe de CHFJPY. Pausa e retomada, acesso ao Pro pelo menu, modal da análise, filtros, âncora de cadastro e rolagem. Feed do YouTube desativado e respostas de tendência simuladas nos testes. Nenhuma alteração na API, pagamentos, Kit ou regras de avaliação.
+- Para revisar, conferir primeiro o estado remoto de main. Validar os dados reais e o comportamento do Chrome em aparelho físico após a publicação.
