@@ -35,6 +35,28 @@
     onScroll();
   }
 
+  const toggle = $('.menu-toggle');
+  if (toggle) {
+    const menu = $('#site-menu');
+    const close = () => toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('click', e => {
+      if (!toggle.contains(e.target)) close();
+    });
+    document.addEventListener('focusin', e => {
+      if (!toggle.contains(e.target) && !menu.contains(e.target)) close();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        close();
+        toggle.focus();
+      }
+    });
+    matchMedia('(max-width: 900px)').addEventListener('change', close);
+  }
+
   /* reveal on scroll */
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => {
@@ -390,7 +412,7 @@
       if (!d || !d.assets) return;
       let last = 0, any = false;
       d.assets.forEach(a => {
-        if (!a.dir) return;
+        if (!DIR[a.dir]) return;
         any = true; last = Math.max(last, a.t || 0);
         tgrids.forEach(g => {
           const row = $('.trow[data-sym="' + a.symbol + '"]', g);
@@ -398,7 +420,7 @@
           const [txt, cls] = DIR[a.dir] || ['–', ''];
           const dir = $('[data-dir]', row); dir.textContent = txt; dir.className = 'tdirx ' + cls;
           row.classList.add('has', cls);
-          if (a.score != null) {
+          if (a.score != null && $('[data-score]', row)) {
             row.dataset.score = a.score;
             $('[data-score]', row).textContent = Number(a.score).toFixed(1);
             $('.tbar i', row).style.width = (a.score * 10) + '%';
@@ -407,7 +429,13 @@
       });
       // strongest trends first, locked ones after
       const g = $('#trend [data-trend]');
-      if (g) $$('.trow', g).sort((x, y) => (+y.dataset.score || -1) - (+x.dataset.score || -1)).forEach(r => g.appendChild(r));
+      if (g) {
+        $$('.trow:not(.has)', g).forEach(row => row.remove());
+        const rows = $$('.trow', g);
+        rows.sort((x, y) => (y.dataset.score ?? -1) - (x.dataset.score ?? -1)).forEach(r => g.appendChild(r));
+        if (tmore && rows.length <= 5) tmore.remove();
+        else if (tmore) tmore.textContent = 'Show all ' + rows.length + ' markets';
+      }
       const upd = $('[data-trend-upd]');
       if (any && upd) upd.textContent = 'Updated ' + ago(last) + '.';
     }).catch(() => {});

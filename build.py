@@ -657,7 +657,8 @@ def card(L):
         right = (f'<b class="big-r">{L["max_r"]:g}R</b>' if L["max_r"] is not None and L["status"] != "failed"
                  else f'Invalidation <b>{L["inv"]}</b>')
         foot = f'<span>Zone <b>{L["bottom"]} – {L["top"]}</b></span><span>{right}</span>'
-    return f'''<a class="card{" is-locked" if L["locked"] else ""}" href="{L["url"]}" data-slug="{L["slug"]}" data-group="{GROUP[L["status"]]}">
+    filter_group = "triggered" if L["status"] == "triggered" else GROUP[L["status"]]
+    return f'''<a class="card{" is-locked" if L["locked"] else ""}" href="{L["url"]}" data-slug="{L["slug"]}" data-group="{filter_group}">
  <div class="card-top"><span class="sym">{esc(L["symbol"])}</span><span class="tf">{esc(L["tf"])}{(" · " + L["grade"]) if L["grade"] else ""}</span>{pro}{draft}{chip(L["status"])}</div>
  <div class="card-meta">{dir_tag(L)}<span>{nice_date(L["date"])}</span></div>
  {thumb}{('<p class="lead-t">' + L["lead"] + '</p>') if L["lead"] and not L["locked"] else ""}
