@@ -36,3 +36,11 @@ A pedido do proprietário, a abertura ficou sem a legenda do gráfico e o contro
 - src/index.html, src/assets/site.js e src/assets/site.css usam um dialog nativo. O link de ajuda ou o toque numa linha explica a diferença entre força, direção e probabilidade. Os exemplos não alimentam a API ou o histórico.
 - Textos da home, aulas e Pro mais curtos. Nenhum artigo, preço ou regra de acesso alterado.
 - Para testar, verificar feed vazio, somente direção Pro, score gratuito zero e feed completo. Conferir teclado, Escape, botão de fechar e ausência de rolagem lateral. Testes locais com respostas simuladas. Confirmar leituras reais e persistência do volume no Railway separadamente.
+
+## 18 dez 2026 · Revisão comercial e navegação
+
+- A home mantém o título branco. A ação principal abre as zonas da página. A newsletter fica no link secundário e no cabeçalho. Textos mais diretos na home, aulas, metodologia, cadastro e Pro. Os artigos permanecem intactos.
+- Trend está na navegação desktop. A página /about entra no menu, rodapé e sitemap e usa o caso de EURJPY da aula sobre tendência. Não há biografias ou credenciais novas.
+- /levels#one-r explica a referência e o fechamento H4. Nas análises públicas, abrir o detalhe de 1R no modal e na página individual. Verificar a distância absoluta entre entrada e invalidação. A entrada explícita prevalece sobre o padrão (borda superior para compra, inferior para venda). Nenhuma mudança nas regras de cálculo ou acesso.
+- QA local com feed vazio e sem buscar vídeos externos. Conferir menu, links, foco, modal e largura entre 320 e 1366 px. Conferidas as quatro distâncias de 1R.
+- Pendências do proprietário para outra etapa incluem separar e testar os destinos no Kit, validar dados reais de tendência e trabalhar histórico e estatísticas. Os textos novos dos botões não alteram o envio.

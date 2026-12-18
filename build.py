@@ -527,8 +527,8 @@ LESSONS_LIVE = [0]
 
 
 def chrome(page):
-    nav = '<a href="/lessons" class="hide-xs">Lessons</a>' if LESSONS_LIVE[0] else ""
-    foot = '<a href="/lessons">Lessons</a>' if LESSONS_LIVE[0] else ""
+    nav = '<a href="/lessons" class="hide-xs">Learn</a>' if LESSONS_LIVE[0] else ""
+    foot = '<a href="/lessons">Learn</a>' if LESSONS_LIVE[0] else ""
     top = partial("topbar.html").replace("{{LESSONS_NAV}}", nav)
     if LESSONS_LIVE[0]:
         top = top.replace('<header class="top"', '<header class="top has-lessons"', 1)
@@ -571,7 +571,7 @@ def trend_panel():
   <div>
    <div class="eyebrow">Market context</div>
    <h2>Trend strength</h2>
-   <p class="intro">The arrow shows the daily direction. The score tells you how strong the trend is, from 0 to 10.</p>
+   <p class="intro">A falling market can score just as high as a rising one. The arrow shows direction. The score measures strength from 0 to 10.</p>
   </div>
   <button type="button" class="more" data-guide aria-haspopup="dialog" aria-controls="trend-guide">How to read the score →</button>
  </div>
@@ -605,9 +605,9 @@ def hero_panel(levels):
 
 
 def how_section():
-    steps = [("Mark the zone", "We look for zones that meet five criteria and follow the daily trend."),
+    steps = [("Mark the zone", "We check the daily chart first. We look for demand in an uptrend and supply in a downtrend."),
              ("Wait for a retest", "Tracking begins when price returns to the zone. Untouched zones expire after 10 trading days."),
-             ("Measure the move", "We track four-hour closes in R. One R is the distance from the zone’s edge to its invalidation level.")]
+             ("Measure the move", "We measure each four-hour close in R. One R is the distance from the reference price to invalidation.")]
     li = "".join(f'<li><i>0{n}</i><h3>{t}</h3><p>{d}</p></li>' for n, (t, d) in enumerate(steps, 1))
     return (f'<section class="how-home" id="how-it-works"><div class="sec-head reveal"><div><div class="eyebrow">How it works</div>'
             f'<h2>How we track a zone</h2></div></div><ol class="steps" data-stagger>{li}</ol>{checks_row()}</section>')
@@ -720,6 +720,12 @@ def detail(L, standalone):
   {(f'<div><dt>Original target</dt><dd>{L["target"]}</dd></div>') if L["target"] else (f'<div><dt>1R</dt><dd>{L["one_r"]}</dd></div>')}
   <div><dt>Max reached</dt><dd class="mint">{(f'{L["max_r"]:g}R') if L["max_r"] is not None else ("Not touched yet" if L["status"] == "active" else "Tracking")}</dd></div>
  </dl>
+ <details class="r-detail">
+  <summary>How we calculated 1R · {L["one_r"]}</summary>
+  <p>Reference price <b>{L["entry"]}</b> · Invalidation <b>{L["inv"]}</b></p>
+  <p>1R = |{L["entry"]} − {L["inv"]}| = <b>{L["one_r"]}</b> in price units.</p>
+  <a class="more" href="/levels#one-r">Read the tracking rules →</a>
+ </details>
  <p class="lv-status-note">{chip(L["status"])} {esc(tip)}{(' <b class="lead-t">' + L["lead"] + '.</b>') if L["lead"] else ""}</p>
  <section class="lv-sec"><h3>Setup criteria</h3><ul class="lv-checks">{checks}</ul></section>
  <section class="lv-sec lv-body"><h3>Market analysis</h3>{L["body"]}</section>
@@ -1228,7 +1234,7 @@ def main():
     site_extra = "".join('<script type="application/ld+json">' + json.dumps(b).replace("</", "<\\/") + "</script>"
                          for b in site_ld)
     home = home.replace("{{HEAD}}", head("Edge Levels — Weekly Forex Supply & Demand Levels",
-                                         "Forex supply and demand levels marked before the move, with zone, stop, target and the reasoning. Lessons and a weekly email. Wins and losses stay up.",
+                                         "Browse weekly supply and demand zones for forex, indices and gold. Each chart includes our reasoning, the invalidation price and dated updates.",
                                          SITE + "/", og_default, "website", site_extra))
     home = home.replace("{{SCOREBOARD}}", scoreboard(levels, link=False))
     home = home.replace("{{CARDS}}", "".join(card(L) for L in latest) if latest else empty)
@@ -1296,10 +1302,16 @@ def main():
 
     # pro
     pr = read(os.path.join(SRC, "pro.html")).replace("{{HEAD}}", head("Edge Levels Pro — Live Zone Alerts and Trend Dashboard",
-        "Live alerts when price reaches a supply or demand zone, every zone graded S, A or B, and the full 0–10 trend dashboard. Join the founding members waitlist.",
+        "Compare the free watchlist with the planned Pro alerts, zone grades and trend dashboard. Join the waitlist for launch updates.",
         SITE + "/pro", og_default))
     pr = pr.replace("{{STATUS_LIST}}", "")
     write("pro/index.html", chrome(pr))
+
+    # Follow the actual lesson URL even if the editor changes its title.
+    case_url = next((x["url"] for x in lessons if x["folder"] == "trend-first-daily-picks-the-side"), "/levels#how")
+    about = read(os.path.join(SRC, "about.html")).replace("{{HEAD}}", head("About Edge Levels | How we build our watchlist",
+        "Why we skipped a EURJPY supply zone and how we choose the charts for Sunday’s watchlist.", SITE + "/about", og_default))
+    write("about/index.html", chrome(about.replace("{{TREND_LESSON}}", esc(case_url))))
 
     # privacy
     pv = read(os.path.join(SRC, "privacy.html")).replace("{{HEAD}}", head("Privacy Policy | Edge Levels",
@@ -1332,7 +1344,7 @@ def main():
 
     # sitemap + robots
     today = dt.date.today().isoformat()
-    urls = [(SITE + "/", today), (SITE + "/levels", today), (SITE + "/pro", today), (SITE + "/privacy", today)]
+    urls = [(SITE + "/", today), (SITE + "/levels", today), (SITE + "/pro", today), (SITE + "/about", today), (SITE + "/privacy", today)]
     urls += [(SITE + L["url"], (L["updates"][-1]["date"] if L["updates"] else L["date"]).date().isoformat())
              for L in levels if not L["draft"]]
     if lessons:

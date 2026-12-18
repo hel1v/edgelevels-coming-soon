@@ -773,7 +773,7 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 .trend:not(:has(.trow.has)) :is([data-trend],.tmore),
 [data-trend] .trow[data-sym]:not(.has){display:none}
 
-.menu-toggle,.mobile-trend{display:none}
+.menu-toggle{display:none}
 .top .cta-top{order:1;margin-left:24px}
 .top .nav{margin-left:auto}
 @media(max-width:900px){
@@ -851,3 +851,25 @@ body:has(#trend-guide[open]){overflow:hidden}
 .guide-example{background:var(--surface);border-radius:12px;padding:16px}
 .guide-example strong{display:block;color:var(--mint);margin-bottom:6px}
 @media(max-width:360px){.trend .trow{grid-template-columns:62px 66px 1fr 38px;gap:6px}}
+
+/* Research navigation and tracking notes */
+@media(min-width:901px){
+ .top .nav .yt{display:none}
+ .top .nav{gap:clamp(16px,2vw,28px)}
+}
+@media(max-width:360px){
+ .top .cta-top{font-size:12px;padding-inline:8px}
+}
+.about .eyebrow{margin-top:36px}
+.about h1{margin-bottom:18px;text-wrap:balance}
+.about .about-case,.r-example{background:var(--surface);padding:clamp(16px,3vw,28px);margin-top:24px;border:1px solid var(--line);border-radius:16px}
+.about-case .eyebrow{margin-top:0;letter-spacing:.13em}
+.about-case h2{margin-top:0}
+.about-case .more{margin-top:16px}
+.about a{overflow-wrap:anywhere}
+#one-r{scroll-margin-top:100px}
+.r-detail{margin-top:14px;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.r-detail summary{cursor:pointer;color:var(--mint);font-weight:600;padding:10px 0}
+.r-detail p{margin-bottom:5px}
+.r-example{font-size:15px;font-variant-numeric:tabular-nums}
+.r-example strong{color:var(--mint)}
