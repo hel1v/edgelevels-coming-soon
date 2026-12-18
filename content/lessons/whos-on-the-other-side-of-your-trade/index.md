@@ -1,6 +1,6 @@
 ---
 title: "Who's on the other side of your trade?"
-summary: "Every time you click buy, someone sells to you. Who they are, why price really moves, and why it isn't \"more buyers than sellers\". Episode 1 of How the Market Actually Works."
+summary: "Who sells when you buy, and why can prices rise when every trade has both a buyer and a seller?"
 slug: whos-on-the-other-side-of-your-trade
 topic: Market Mechanics
 number: ''

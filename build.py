@@ -284,17 +284,6 @@ def videos_html(vids):
     return "".join(out)
 
 
-def ticker(levels):
-    out = []
-    for L in levels[:2]:
-        out.append(f'<a class="tick" href="{L["url"]}" data-slug="{L["slug"]}"><span class="tdot st-{L["status"]}-t"></span>'
-                   f'<b>{esc(L["symbol"])} {esc(L["tf"])}</b><span class="tdir">{L["dir"].title()}</span><span class="st-{L["status"]}-t">{STATUSES[L["status"]][0]}</span>'
-                   + (f'<span class="ago">{r_text(L)}</span>' if L["status"] in ("worked", "failed") and L["max_r"] is not None
-                      else f'<span class="ago">invalidated · −1R</span>' if L["status"] == "failed"
-                      else f'<span class="ago" data-time="{L["date"]:%Y-%m-%dT%H:%M:00Z}">{nice_date(L["date"])}</span>') + '</a>')
-    return ('<div class="ticker">' + "".join(out) + "</div>") if out else ""
-
-
 def email_preview(levels):
     rows = levels[:3]
     sample = not rows
@@ -569,13 +558,13 @@ def trend_panel():
   <div>
    <div class="eyebrow">Market context</div>
    <h2>Trend strength</h2>
-   <p class="intro">The direction of the Daily trend and its strength from 0 to 10, scored from market structure, moving averages, momentum and ADX. We only look for zones in the direction of the trend.</p>
+   <p class="intro">The 0–10 score measures daily trend strength. It combines market structure, moving averages, momentum and ADX.</p>
   </div>
  </div>
  <div class="tgrid reveal" data-trend>{"".join(rows)}</div>
  <button class="tmore" type="button" data-tmore>Show all {len(rows)} markets</button>
- <div class="tfoot"><p class="tnote"><span data-trend-upd>Live trend data starts soon.</span> Free: direction for every market and the score for {" and ".join(sorted(free))}, at the daily close.</p>
- <a class="btn ghost sm" href="/pro" data-cta="trend-unlock">{LOCK_SVG}Unlock {len(rows) - len(free)} more scores with Pro</a></div>
+ <div class="tfoot"><p class="tnote"><span data-trend-upd>Trend data is currently unavailable.</span> Free: direction for every market and the score for {" and ".join(sorted(free))}, at the daily close.</p>
+ <a class="btn ghost sm" href="/pro" data-cta="trend-unlock">{LOCK_SVG}Preview Pro</a></div>
 </section>'''
 
 
@@ -592,22 +581,23 @@ def hero_panel(levels):
     if L:
         res = (f'<span class="hp-r"><b>{L["max_r"]:g}R</b> max reached</span>' if L["max_r"] is not None
                else f'<span class="hp-r">{chip(L["status"])}</span>')
+        chart = img_tag(f'{L["url"]}/{L["thumb"]}', '', L["thumb_size"], cls="hp-chart")
         zone = (f'<a class="hp-zone" href="{L["url"]}" data-slug="{L["slug"]}"><div class="hp-ztop"><b>{esc(L["symbol"])}</b>'
                 f'<span class="tf">{esc(L["tf"])}</span>{dir_tag(L)}</div>'
-                f'<div class="hp-band {L["dir"]}"><span>{L["zone_word"].title()} zone</span><b>{L["bottom"]} – {L["top"]}</b></div>'
+                f'{chart}<div class="hp-band {L["dir"]}"><span>{L["zone_word"].title()} zone</span><b>{L["bottom"]} – {L["top"]}</b></div>'
                 f'<div class="hp-zfoot"><span>Invalidation <b>{L["inv"]}</b></span>{res}</div></a>')
-    return (f'<div class="hero-panel" data-trend aria-label="Live preview">'
+    return (f'<div class="hero-panel" data-trend aria-label="Market preview">'
             f'<div class="hp-head"><span class="hp-dot"></span>Trend strength · Daily</div>{rows}'
-            f'<div class="hp-head hp-head2">Latest zone</div>{zone}</div>')
+            f'<div class="hp-head hp-head2">Latest zone{(" · " + nice_date(L["date"])) if L else ""}</div>{zone}</div>')
 
 
 def how_section():
-    steps = [("Mark the zone", "A supply or demand zone that meets all five criteria, in the direction of the Daily trend."),
-             ("Price reaches it", "We wait. Nothing happens until price comes back to the zone. Alerts go out when it does."),
-             ("Measure the result, in R", "1R is the distance to the invalidation. We record how far price moved before it was invalidated: 1R, 2R, 3R…")]
+    steps = [("Mark the zone", "We look for zones that meet five criteria and follow the daily trend."),
+             ("Wait for a retest", "Tracking begins when price returns to the zone. Untouched zones expire after 10 trading days."),
+             ("Measure the move", "We track four-hour closes in R. One R is the distance from the zone’s edge to its invalidation level.")]
     li = "".join(f'<li><i>0{n}</i><h3>{t}</h3><p>{d}</p></li>' for n, (t, d) in enumerate(steps, 1))
     return (f'<section class="how-home" id="how-it-works"><div class="sec-head reveal"><div><div class="eyebrow">How it works</div>'
-            f'<h2>Zones, not trade calls.</h2></div></div><ol class="steps" data-stagger>{li}</ol>{checks_row()}</section>')
+            f'<h2>How we track a zone</h2></div></div><ol class="steps" data-stagger>{li}</ol>{checks_row()}</section>')
 
 
 def chip(status):
@@ -766,7 +756,7 @@ def checks_row():
         f'<button class="ck" type="button" aria-describedby="tip-{k}"><i>0{n}</i>{esc(label)}'
         f'<span class="ck-tip" role="tooltip" id="tip-{k}">{esc(CHECK_TIPS[k])}</span></button>'
         for n, (k, label) in enumerate(CRITERIA, 1))
-    return (f'<div class="checks reveal"><p class="checks-lead"><b>How we select each level:</b> five conditions, then we track how far price moves from the zone, in R.</p>'
+    return (f'<div class="checks reveal"><p class="checks-lead"><b>Selection criteria</b></p>'
             f'<div class="checks-row">{items}</div><a class="sc-link" href="/levels#how">Explore the methodology →</a></div>')
 
 
@@ -1231,7 +1221,6 @@ def main():
     home = home.replace("{{CARDS}}", "".join(card(L) for L in latest) if latest else empty)
     home = home.replace("{{HAS_LEVELS}}", "has-levels" if latest else "no-levels")
     home = home.replace("{{LEVEL_DATA}}", data_blob(latest))
-    home = home.replace("{{TICKER}}", ticker(levels))
     home = home.replace("{{TREND}}", trend_panel())
     home = home.replace("{{HERO_PANEL}}", hero_panel(levels)).replace("{{HOW}}", how_section())
     home = home.replace("{{EMAIL_PREVIEW}}", email_preview(levels))

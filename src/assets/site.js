@@ -17,16 +17,6 @@
     if (p && p !== '' && (here === p || here.startsWith(p + '/')) && !a.getAttribute('href').includes('#')) { a.classList.add('on'); a.setAttribute('aria-current', 'page'); }
   });
 
-  /* "published 2 days ago" */
-  $$('[data-time]').forEach(el => {
-    const t = Date.parse(el.dataset.time);
-    if (isNaN(t)) return;
-    const h = (Date.now() - t) / 36e5;
-    if (h < 0) return;
-    el.textContent = h < 1 ? 'published just now' : h < 24 ? `published ${Math.round(h)}h ago`
-      : h < 48 ? 'published yesterday' : `published ${Math.round(h / 24)} days ago`;
-  });
-
   /* top bar */
   const top = $('#top');
   if (top) {
@@ -73,12 +63,15 @@
 
   /* filters */
   $$('.filters').forEach(group => {
+    const syncFilters = () => $$('.fchip', group).forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('on'))));
+    syncFilters();
     const target = document.getElementById(group.dataset.filterFor);
     if (!target) return;
     group.addEventListener('click', e => {
       const b = e.target.closest('.fchip');
       if (!b) return;
       $$('.fchip', group).forEach(x => x.classList.toggle('on', x === b));
+      syncFilters();
       const f = b.dataset.filter;
       let shown = 0;
       $$('a.card', target).forEach(c => {
@@ -210,7 +203,7 @@
     lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
   }
   document.addEventListener('click', e => {
-    const card = e.target.closest('a.card[data-slug], a.tick[data-slug]');
+    const card = e.target.closest('a.card[data-slug], a.hp-zone[data-slug]');
     if (card && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
       if (modal && !modal.hidden) closeLevel({ fromPop: true, instant: true });
       if (openLevel(card.dataset.slug, { from: 'card' })) { e.preventDefault(); growFrom(card); }
