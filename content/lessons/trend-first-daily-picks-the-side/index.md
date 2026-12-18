@@ -41,7 +41,7 @@ Earlier in the year it was a different story: a sharp drop in August and a messy
 
 *The print is from Dec 16, so the last few candles came after we published the level.*
 
-## This week, side by side
+## The week of December 13, side by side
 
 USDJPY was the only pair going up on the Daily, so it was the only long. On the 4H we marked the demand zone that launched the rally through the mid-November high, and didn't look for sells at all.
 

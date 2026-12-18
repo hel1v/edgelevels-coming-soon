@@ -19,14 +19,16 @@ On every level we post, the invalidation answers one question: **at what price i
 
 A supply zone exists because sellers showed up at a certain price and pushed it away hard. The top of that move, the high that built the zone, is the line those sellers defended.
 
-If price trades back above that high, the sellers we were counting on are gone. The idea is dead. So the invalidation goes **just beyond the high that built the zone**, with a little room. For a demand zone it's the mirror: just below the low.
+If price breaks back above that high and holds there, the sellers we were counting on are gone. The idea is dead. So the invalidation goes **just beyond the high that built the zone**, with a little room. For a demand zone it's the mirror: just below the low.
+
+On the site, a level counts as invalidated when a 4-hour candle closes beyond the invalidation price. A wick through it isn't enough.
 
 Two places it should never go:
 
 - **Inside the zone.** Price often pokes into a zone before it turns. A stop in the middle gets taken out by normal noise, right before the move you were waiting for.
-- **Wherever the math looks nice.** Moving the stop closer to make the risk to reward look better doesn't make the trade better. It just makes it more likely to fail.
+- **Wherever the math looks nice.** Moving the stop closer to make the risk-to-reward look better doesn't make the trade better. It just makes it more likely to fail.
 
-## This week's four levels
+## The four levels from December 13
 
 | Level | Edge of the zone | Invalidation | Room | Risk from entry |
 |---|---|---|---|---|
@@ -43,7 +45,7 @@ On CHFJPY the high was one sharp spike, and yen crosses move a lot in a single h
 
 ![GBPUSD: the stop was moved up before posting, to give it some air](3-gbpusd.png)
 
-On GBPUSD the first draft had the stop sitting right on top of the zone. Looking at it again before posting, it felt tight for the way that pair had been moving, so we moved it up a little. The risk to reward dropped, but it still cleared 1:2, so the level stayed.
+On GBPUSD the first draft had the stop sitting right on top of the zone. Looking at it again before posting, it felt tight for the way that pair had been moving, so we moved it up a little. The risk-to-reward dropped, but it still cleared 1:2, so the level stayed.
 
 On EURUSD the high was a clean, single level with nothing messy above it, so 8 pips was enough.
 

@@ -23,13 +23,13 @@ On December 1, price pushed up into 1.0886–1.0920, stalled for a single candle
 
 ![Close-up of the base and the drop](zoom-base.png)
 
-## The five checks
+## The five setup criteria
 
-1. **Price left with force.** From the top of the zone, price fell about 60 pips in two 4H candles. That is the imbalance we want to see.
-2. **It broke structure.** The same candle closed below the last swing low, around 1.0865. The market made a new lower low.
-3. **It's still fresh.** By December 4, price had fallen to 1.0790 and bounced, but it had not been back to the zone.
-4. **The higher timeframe agrees.** The Daily trend pointed down, the same way as the trade.
-5. **You know where you're wrong.** Just above the wick of the December 1 candle. A 4H close above 1.0929 and the idea is dead.
+1. **Strong departure.** From the top of the zone, price fell about 60 pips in two 4H candles. That is the imbalance we want to see.
+2. **Break of structure.** The same candle closed below the last swing low, around 1.0865. The market made a new lower low.
+3. **Fresh zone.** By December 4, price had fallen to 1.0790 and bounced, but it had not been back to the zone.
+4. **Higher timeframe alignment.** The Daily trend pointed down, the same way as the trade.
+5. **Clear invalidation.** Just above the wick of the December 1 candle. A 4H close above 1.0929 and the idea is dead.
 
 ## The plan (marked December 4)
 
@@ -42,7 +42,7 @@ On December 1 there was no target yet. Price had just broken structure and there
 | **Entry** | 1.0886, the bottom of the zone |
 | **Invalidation** | 1.0929, just above the zone |
 | **Target** | 1.0790, the December 4 low |
-| **Risk : reward** | 1 : 2.2 |
+| **Risk-to-reward** | 1 : 2.2 |
 
 No guessing, no "it could go further". The plan is written before the trade, and it does not change during it.
 
@@ -66,13 +66,13 @@ Price pushed into the zone, up to about 1.0898, well short of the invalidation a
 
 ![Close-up: the return to the zone and the drop to the target](zoom-trigger.png)
 
-**Result: target reached, +2.2R.** We marked this level on December 4, before the site went live, so it is not counted in the track record.
+**Result: target reached, +2.2R.** We marked this level on December 4, before the site went live, so it is not counted in the site's results.
 
 ## What to take from this
 
 - **The direction came first.** The Daily decided we were only looking for sells.
-- **The zone had to earn its place.** All five checks, and at least 1:2, or no trade.
+- **The zone had to earn its place.** All five criteria, and at least 1:2, or no trade.
 - **The waiting was the hard part.** Five days between the plan and the entry.
 - **The plan never moved.** Entry, invalidation and target were set before the trade and left alone.
 
-Not every level ends like this. Some fail, some never get touched and expire. That is why every level we publish stays on the site, wins and losses.
+Not every level ends like this. Some are invalidated, some never get touched and expire. That is why every level we publish stays on the site, wins and losses.
