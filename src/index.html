@@ -13,16 +13,13 @@
   <div class="hero-copy">
    <p class="tagline">Only the levels that <em>matter.</em></p>
    <h1>Supply and demand zones. <b>Filtered by trend.</b></h1>
-   <p class="lead">Get a Sunday watchlist for forex, indices and gold. See where each zone starts and what would invalidate it.</p>
+   <p class="lead">Every Sunday, we mark zones on forex, index and gold charts and show where each idea breaks down.</p>
    <div class="ctas">
     <a class="btn primary" href="#signup" data-cta="hero-email">Get free weekly levels</a>
     <a class="more explore" href="#levels">Explore levels →</a>
    </div>
   </div>
   {{HERO_PANEL}}
- </div>
- <div class="chart-caption"><span>Illustrative chart</span>
-  <button type="button" class="chart-motion" hidden aria-label="Pause chart animation">Ⅱ</button>
  </div>
  <a class="scroll" href="#levels" aria-label="Scroll to latest levels"></a>
 </section>
@@ -32,7 +29,7 @@
   <div>
    <div class="eyebrow">Market analysis</div>
    <h2>Latest levels</h2>
-   <p class="intro">Open a chart to see why we marked the zone and what happened next.</p>
+   <p class="intro">Select a zone to see the chart, our reasoning and any updates.</p>
   </div>
   <div class="sec-tools">
    <div class="filters" role="group" aria-label="Filter levels" data-filter-for="rail">
@@ -52,6 +49,22 @@
 </section>
 
 {{TREND}}
+<dialog id="trend-guide" aria-labelledby="guide-title">
+ <div class="guide-body">
+  <div class="guide-top"><span class="eyebrow">Daily trend</span>
+   <form method="dialog"><button class="ctl" aria-label="Close" autofocus>×</button></form>
+  </div>
+  <h3 id="guide-title">Reading the score</h3>
+  <p data-selection hidden></p>
+  <div class="guide-example">
+   <strong>Example · Two markets</strong>
+   <p>Suppose EURUSD is falling steadily while gold is edging higher. EURUSD could score 8.0 with a down arrow and gold 4.5 with an up arrow. The stronger trend is in EURUSD.</p>
+  </div>
+  <p>The arrow shows direction. We score strength using market structure, moving averages, momentum and ADX.</p>
+  <p>A score of 8 doesn’t mean an 80% chance of winning.</p>
+  <a class="more" href="/pro">Compare Free and Pro →</a>
+ </div>
+</dialog>
 
 {{HOW}}
 
@@ -61,23 +74,23 @@
    <div class="eyebrow">Coming soon</div>
    <h2>Edge Levels Pro</h2>
   </div>
-  <p class="intro">Follow more markets without checking every chart. Get a phone alert when price reaches a zone.</p>
+  <p class="intro">When price returns to a zone, you’ll get an alert on your phone.</p>
  </div>
  <div class="build-grid" data-stagger>
   <article class="bcard">
    <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><rect x="40" y="14" width="160" height="34" rx="10" fill="#192331" stroke="rgba(130,220,193,.45)"/><circle cx="60" cy="31" r="6" fill="#82DCC1"/><g font-family="Manrope, system-ui, sans-serif" font-weight="700"><text x="74" y="29" font-size="10" fill="#EDF3F8">EURUSD H4 · zone touched</text><text x="74" y="41" font-size="8.5" fill="#A9B6C6">now</text></g><rect x="40" y="62" width="160" height="34" rx="10" fill="#192331" stroke="rgba(169,182,198,.25)"/><circle cx="60" cy="79" r="6" fill="#9DCBE9"/><g font-family="Manrope, system-ui, sans-serif" font-weight="700"><text x="74" y="77" font-size="10" fill="#EDF3F8">XAUUSD H4 · reached 2R</text><text x="74" y="89" font-size="8.5" fill="#A9B6C6">2h ago</text></g></svg>
    <h3>Live alerts</h3>
-   <p>Track first touches, invalidations and moves of 1R, 2R and 3R.</p>
+   <p>Follow the move through 1R, 2R and 3R, or see when the zone breaks.</p>
   </article>
   <article class="bcard">
    <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><rect x="0" y="20" width="240" height="22" fill="rgba(237,147,158,.10)"/><path d="M0 20H240M0 42H240" stroke="rgba(237,147,158,.45)" stroke-dasharray="6 6"/><rect x="0" y="78" width="240" height="22" fill="rgba(130,220,193,.12)"/><path d="M0 78H240M0 100H240" stroke="rgba(130,220,193,.5)" stroke-dasharray="6 6"/><rect x="186" y="24" width="44" height="14" rx="7" fill="#192331" stroke="rgba(169,182,198,.35)"/><text x="208" y="34.5" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="10" fill="#A9B6C6">B</text><rect x="186" y="82" width="44" height="14" rx="7" fill="rgba(130,220,193,.18)" stroke="#82DCC1"/><text x="208" y="92.5" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="10" fill="#82DCC1">S</text></svg>
-   <h3>Every zone, graded</h3>
-   <p>Compare S, A and B grades across all zones while they’re still active.</p>
+   <h3>Zone grades</h3>
+   <p>See the S, A or B grade while the zone is still active.</p>
   </article>
   <article class="bcard">
    <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><g font-family="Manrope, system-ui, sans-serif" font-weight="700" font-size="10"><text x="0" y="22" fill="#A9B6C6">XAUUSD</text><text x="0" y="56" fill="#A9B6C6">EURUSD</text><text x="0" y="90" fill="#A9B6C6">GBPJPY</text></g><g><rect x="62" y="14" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="14" width="126" height="8" rx="4" fill="#82DCC1"/><rect x="62" y="48" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="48" width="66" height="8" rx="4" fill="#9DCBE9"/><rect x="62" y="82" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="82" width="30" height="8" rx="4" fill="#ED939E"/></g><g font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="11" fill="#EDF3F8" text-anchor="end"><text x="240" y="23">8.4</text><text x="240" y="57">4.4</text><text x="240" y="91">2.0</text></g></svg>
-   <h3>Full trend dashboard</h3>
-   <p>Compare trend strength across markets at each four-hour close.</p>
+   <h3>Trend dashboard</h3>
+   <p>See which markets are trending at each four-hour close.</p>
   </article>
  </div>
  <div class="pro-cta reveal"><p><b>Founding members:</b> {{PRO_FOUNDING}}/month for life, for the first {{PRO_SPOTS}} members.</p><a class="btn primary" href="/pro" data-cta="home-pro">Explore Pro →</a></div>
@@ -89,7 +102,6 @@
   <div>
    <div class="eyebrow">Education</div>
    <h2>Latest lessons</h2>
-   <p class="intro">Market mechanics, price action and risk management, explained with real chart examples.</p>
   </div>
   <div class="sec-tools"><a class="btn ghost" href="/lessons" data-cta="home-lessons">All lessons →</a></div>
  </div>
@@ -110,8 +122,8 @@
 <section class="strip strip-mail" id="signup">
  <div class="strip-text">
   <div class="eyebrow">Weekly newsletter</div>
-  <h2 class="h3">Prepare for the trading week.</h2>
-  <p>Every Sunday, get the charts we’re watching and a recap of last week’s zones.</p>
+  <h2 class="h3">Sunday’s watchlist</h2>
+  <p>See which zones held last week, which broke and what we’re watching next.</p>
   {{SIGNUP:levels}}
  </div>
  {{EMAIL_PREVIEW}}
@@ -261,18 +273,10 @@ function fit(cv){const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.c
   x.fillStyle='#EDF3F8';x.beginPath();x.arc(xl+cw*.9,yp,2.6,0,7);x.fill();
  }
 
- let paused=false,frame;
- const motion=document.querySelector('.chart-motion');
- motion.hidden=reduce;
- motion.addEventListener('click',()=>{
-  paused=!paused;
-  motion.textContent=paused?'▶':'Ⅱ';
-  motion.setAttribute('aria-label',paused?'Play chart animation':'Pause chart animation');
-  paused?stop():start();
- });
+ let frame;
  function loop(now){if(!run)return;let dt=Math.min(250,now-prev);prev=now;acc+=dt;
   while(acc>=TICK_MS){acc-=TICK_MS;step()}draw(now);frame=requestAnimationFrame(loop)}
- function start(){if(run||reduce||paused)return;run=true;prev=performance.now();frame=requestAnimationFrame(loop)}
+ function start(){if(run||reduce)return;run=true;prev=performance.now();frame=requestAnimationFrame(loop)}
  function stop(){run=false;cancelAnimationFrame(frame)}
  size();seed();draw(performance.now());
  addEventListener('resize',()=>{size();draw(performance.now())});

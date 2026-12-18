@@ -392,6 +392,26 @@
   }
 
   /* trend panel: Daily direction for every market, score for the free ones (from /api/trend) */
+  const guide = $('#trend-guide');
+  if (guide) {
+    const selection = $('[data-selection]', guide);
+    $$('[aria-controls="trend-guide"]').forEach(button => {
+      button.addEventListener('click', () => {
+        const row = button.matches('.trow') ? button : null;
+        selection.hidden = !row;
+        if (row) {
+          const symbol = $('.tsym', row).textContent;
+          const direction = $('[data-dir]', row).textContent;
+          const sample = row.hasAttribute('data-example');
+          const score = row.classList.contains('is-locked') ? 'Score available with Pro'
+            : $('.tscore', row).textContent + ' / 10';
+          selection.textContent = (sample ? 'Sample · ' : '') + symbol + ' · ' + direction + ' · ' + score;
+        }
+        guide.showModal();
+      });
+    });
+    guide.addEventListener('click', e => { if (e.target === guide) guide.close(); });
+  }
   const tgrids = $$('[data-trend]');
   const tmore = $('[data-tmore]');
   if (tmore) tmore.addEventListener('click', () => { $('#trend').classList.add('show-all'); tmore.remove(); });
@@ -402,20 +422,22 @@
       return m < 60 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
     };
     fetch('/api/trend', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
-      if (!d || !d.assets) return;
-      let last = 0, any = false;
+      if (!Array.isArray(d?.assets)) return;
+      let last = 0;
       d.assets.forEach(a => {
-        if (!DIR[a.dir]) return;
-        any = true; last = Math.max(last, a.t || 0);
+        if (!Object.hasOwn(DIR, a.dir)) return;
         tgrids.forEach(g => {
           const row = $('.trow[data-sym="' + a.symbol + '"]', g);
           if (!row) return;
-          const [txt, cls] = DIR[a.dir] || ['–', ''];
+          const scored = $('[data-score]', row);
+          if (scored && (!Number.isFinite(a.score) || a.score < 0 || a.score > 10)) return;
+          last = Math.max(last, a.t || 0);
+          const [txt, cls] = DIR[a.dir];
           const dir = $('[data-dir]', row); dir.textContent = txt; dir.className = 'tdirx ' + cls;
           row.classList.add('has', cls);
-          if (a.score != null && $('[data-score]', row)) {
+          if (scored) {
             row.dataset.score = a.score;
-            $('[data-score]', row).textContent = Number(a.score).toFixed(1);
+            scored.textContent = a.score.toFixed(1);
             $('.tbar i', row).style.width = (a.score * 10) + '%';
           }
         });
@@ -430,7 +452,7 @@
         else if (tmore) tmore.textContent = 'Show all ' + rows.length + ' markets';
       }
       const upd = $('[data-trend-upd]');
-      if (any && upd) upd.textContent = 'Updated ' + ago(last) + '.';
+      if (last && upd) upd.textContent = 'Last update ' + ago(last) + '. ';
     }).catch(() => {});
   }
 

@@ -27,3 +27,12 @@ O primeiro envio ao GitHub foi concluído na branch codex/mobile-home, commit d2
 - Conteúdo — textos mais curtos em inglês. A lista de espera comunica aviso de abertura, sem garantir a vaga de fundador. Preços e número de vagas preservados. Alterado apenas o resumo da aula sobre contraparte. Miniaturas de aulas passam a preservar a imagem inteira.
 - Testes locais no Chromium — 4 análises e 4 aulas, 8 larguras na home, 5 larguras em Pro, aulas, arquivo e detalhe de CHFJPY. Pausa e retomada, acesso ao Pro pelo menu, modal da análise, filtros, âncora de cadastro e rolagem. Feed do YouTube desativado e respostas de tendência simuladas nos testes. Nenhuma alteração na API, pagamentos, Kit ou regras de avaliação.
 - Para revisar, conferir primeiro o estado remoto de main. Validar os dados reais e o comportamento do Chrome em aparelho físico após a publicação.
+
+## Prévia do painel e revisão de texto • 18/12/2026
+
+A pedido do proprietário, a abertura ficou sem a legenda do gráfico e o controle de pausa. A animação continua respeitando prefers-reduced-motion. O gráfico segue decorativo, sem preços simulados.
+
+- build.py separa linhas de exemplo das leituras de /api/trend. Na ausência de pontuação gratuita válida, o bloco Sample scores mostra EURUSD e XAUUSD fictícios. O primeiro score gratuito válido, inclusive zero, oculta o bloco. As linhas com direção Pro continuam com a nota fechada.
+- src/index.html, src/assets/site.js e src/assets/site.css usam um dialog nativo. O link de ajuda ou o toque numa linha explica a diferença entre força, direção e probabilidade. Os exemplos não alimentam a API ou o histórico.
+- Textos da home, aulas e Pro mais curtos. Nenhum artigo, preço ou regra de acesso alterado.
+- Para testar, verificar feed vazio, somente direção Pro, score gratuito zero e feed completo. Conferir teclado, Escape, botão de fechar e ausência de rolagem lateral. Testes locais com respostas simuladas. Confirmar leituras reais e persistência do volume no Railway separadamente.

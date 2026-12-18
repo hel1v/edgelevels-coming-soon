@@ -544,38 +544,51 @@ def chrome(page):
     return page
 
 
+def trend_row(symbol, free, example=None):
+    locked = symbol not in free
+    classes = "trow is-locked" if locked else "trow"
+    score = (f'<span class="tscore tlock" aria-label="Pro score">{LOCK_SVG}</span>' if locked
+             else '<span class="tscore" data-score>–</span>')
+    attr, direction, style = f'data-sym="{esc(symbol)}"', "–", ""
+    if example:
+        side, value = example
+        attr = 'data-example'
+        classes += " " + side
+        direction = "▲ Up" if side == "up" else "▼ Down"
+        score = f'<span class="tscore">{value:.1f}</span>'
+        style = f' style="width:{value * 10:g}%"'
+    return (f'<button type="button" class="{classes}" {attr} aria-haspopup="dialog" aria-controls="trend-guide">'
+            f'<b class="tsym">{esc(symbol)}</b><span class="tdirx" data-dir>{direction}</span>'
+            f'<span class="tbar"><i{style}></i></span>{score}</button>')
+
+
 def trend_panel():
     free = {a.upper() for a in CFG.get("trend_free", [])}
-    rows = []
-    for a in CFG.get("trend_assets", []):
-        a = a.upper()
-        score = ('<span class="tscore" data-score>–</span>' if a in free else
-                 f'<span class="tscore tlock" aria-label="{esc(a)} score: Pro">{LOCK_SVG}</span>')
-        rows.append(f'<div class="trow{"" if a in free else " is-locked"}" data-sym="{esc(a)}"><b class="tsym">{esc(a)}</b>'
-                    f'<span class="tdirx" data-dir>–</span><span class="tbar"><i></i></span>{score}</div>')
+    rows = [trend_row(a.upper(), free) for a in CFG.get("trend_assets", [])]
+    samples = trend_row("EURUSD", free, ("down", 8)) + trend_row("XAUUSD", free, ("up", 4.5))
     return f'''<section class="trend" id="trend">
- <div class="sec-head reveal">
+ <div class="sec-head">
   <div>
    <div class="eyebrow">Market context</div>
    <h2>Trend strength</h2>
-   <p class="intro">The 0–10 score measures daily trend strength. It combines market structure, moving averages, momentum and ADX.</p>
+   <p class="intro">The arrow shows the daily direction. The score tells you how strong the trend is, from 0 to 10.</p>
   </div>
+  <button type="button" class="more" data-guide aria-haspopup="dialog" aria-controls="trend-guide">How to read the score →</button>
  </div>
- <div class="tgrid reveal" data-trend>{"".join(rows)}</div>
+ <div class="trend-sample">
+  <p>Sample scores · Not live data</p>
+  <div class="tgrid">{samples}</div>
+ </div>
+ <div class="tgrid" data-trend>{"".join(rows)}</div>
  <button class="tmore" type="button" data-tmore>Show all {len(rows)} markets</button>
- <div class="tfoot"><p class="tnote"><span data-trend-upd>Trend data is currently unavailable.</span> Free: direction for every market and the score for {" and ".join(sorted(free))}, at the daily close.</p>
- <a class="btn ghost sm" href="/pro" data-cta="trend-unlock">{LOCK_SVG}Preview Pro</a></div>
+ <div class="tfoot"><p class="tnote"><span data-trend-upd></span>Daily scores for {" and ".join(sorted(free))} are free. Pro adds scores for the other markets.</p>
+ <a class="more" href="/pro" data-cta="trend-unlock">Compare plans →</a></div>
 </section>'''
 
 
 def hero_panel(levels):
-    free = [a.upper() for a in CFG.get("trend_assets", []) if a.upper() in {f.upper() for f in CFG.get("trend_free", [])}]
-    locked = next((a.upper() for a in CFG.get("trend_assets", []) if a.upper() not in free), "")
-    rows = "".join(f'<div class="trow" data-sym="{esc(a)}"><b class="tsym">{esc(a)}</b><span class="tdirx" data-dir>–</span>'
-                   f'<span class="tbar"><i></i></span><span class="tscore" data-score>–</span></div>' for a in free)
-    if locked:
-        rows += (f'<div class="trow is-locked"><b class="tsym">{esc(locked)}</b><span class="tdirx">···</span>'
-                 f'<span class="tbar"><i></i></span><span class="tscore tlock">{LOCK_SVG}</span></div>')
+    free = [a.upper() for a in CFG.get("trend_free", [])]
+    rows = "".join(trend_row(a, free) for a in free)
     L = next((x for x in levels if not x["locked"]), None)
     zone = ""
     if L:

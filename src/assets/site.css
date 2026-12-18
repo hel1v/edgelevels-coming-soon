@@ -681,7 +681,7 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 /* ---- trend panel ---- */
 .trend{padding:clamp(56px,8vw,96px) var(--pad) 0;max-width:var(--max);margin:0 auto}
 .tgrid{margin-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px}
-.trow{display:grid;grid-template-columns:76px 82px 1fr 52px;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.trow{width:100%;text-align:left;display:grid;grid-template-columns:76px 82px 1fr 52px;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .tsym{font:800 14px Manrope,sans-serif;letter-spacing:.02em}
 .tdirx{font:700 13px Manrope,sans-serif;color:var(--muted)}
 .tdirx.up{color:var(--mint)}.tdirx.down{color:var(--red)}.tdirx.range{color:var(--lav)}
@@ -770,7 +770,7 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 .hero-panel:not(:has(.trow.has)) > :is(.trow,.hp-head:first-child),
 .hero-panel:not(:has(.hp-zone)) .hp-head2,
 .hero-panel:not(:has(.hp-zone,.trow.has)),
-.trend:not(:has(.trow.has)) :is(.tgrid,.tmore),
+.trend:not(:has(.trow.has)) :is([data-trend],.tmore),
 [data-trend] .trow[data-sym]:not(.has){display:none}
 
 .menu-toggle,.mobile-trend{display:none}
@@ -794,11 +794,6 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
 }
 
 /* Keep the decorative market separate from the dated analysis. */
-.chart-caption{position:absolute;bottom:18px;right:var(--pad);z-index:3;display:flex;align-items:center;gap:6px;color:var(--gray);font-size:12px}
-.chart-caption span{display:none}
-.chart-motion{width:44px;height:44px;border-radius:50%;color:var(--gray);font-size:14px}
-.chart-motion:hover{background:var(--surface);color:var(--text)}
-.chart-motion[hidden]{display:none}
 .hp-chart{display:block;width:100%;height:auto;max-height:235px;object-fit:contain;background:var(--bg);border-radius:8px}
 .hero-panel:has(.trow.has) .hp-chart{display:none}
 .hp-head2{margin-top:0}
@@ -814,8 +809,6 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
  .home .levels{padding-top:44px}
 }
 @media(max-width:700px){
- .chart-caption{position:relative;right:auto;bottom:auto;order:2;margin:-15px 0 0}
- .chart-caption span{display:block}
  .home .levels .sec-tools{width:100%}
  .home .levels .filters{display:grid;grid-template-columns:repeat(6,1fr);width:100%}
  .home .levels .fchip{grid-column:span 2;padding-inline:4px}
@@ -836,3 +829,25 @@ a.lcard:hover .lthumb .lart{transform:scale(1.03)}
  .menu-toggle[aria-expanded=true]{color:var(--mint)}
 }
 :focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+
+/* Examples stay separate from published readings. */
+.trend-sample{margin-top:24px}
+.trend-sample p{font-size:13px;font-weight:600;color:var(--gray)}
+.trend-sample .tgrid{margin-top:10px}
+.trend:has([data-trend] .trow.has[data-score]) .trend-sample{display:none}
+.trow:hover{border-color:rgba(var(--mint-rgb),.5)}
+.trow.up .tdirx{color:var(--mint)}
+.trow.down .tdirx{color:var(--red)}
+#trend-guide{margin:auto;width:min(460px,calc(100% - 32px));max-height:85dvh;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:0;overscroll-behavior:contain}
+#trend-guide::backdrop{background:rgba(3,8,14,.77);backdrop-filter:blur(5px)}
+body:has(#trend-guide[open]){overflow:hidden}
+.guide-body{display:grid;gap:14px;padding:clamp(18px,4vw,28px)}
+.guide-top{display:flex;align-items:center;justify-content:space-between}
+.guide-top .eyebrow{margin:0}
+.guide-top button{font-size:24px}
+.guide-body h3{font-size:24px;letter-spacing:-.03em}
+.guide-body p{font-size:15px;line-height:1.55;color:var(--soft)}
+.guide-body [data-selection]{font-weight:600;color:var(--text)}
+.guide-example{background:var(--surface);border-radius:12px;padding:16px}
+.guide-example strong{display:block;color:var(--mint);margin-bottom:6px}
+@media(max-width:360px){.trend .trow{grid-template-columns:62px 66px 1fr 38px;gap:6px}}
