@@ -9,30 +9,34 @@
 <main>
 <section class="hero">
  <canvas id="chart" aria-hidden="true"></canvas>
- <div class="hero-in" id="heroIn">
-  <svg class="logo-big" viewBox="6 4 52 56" aria-hidden="true"><path d="M16 10v43" stroke="#82DCC1" stroke-width="3" stroke-linecap="round"/><path d="M32 6v52" stroke="#82DCC1" stroke-width="3" stroke-linecap="round"/><path d="M48 13v40" stroke="#82DCC1" stroke-width="3" stroke-linecap="round"/><rect x="10" y="25" width="12" height="19" rx="2" fill="#82DCC1"/><rect x="26" y="15" width="12" height="25" rx="2" fill="#82DCC1"/><rect x="42" y="30" width="12" height="14" rx="2" fill="#82DCC1"/></svg>
-  <h1>Edge <b>Levels</b></h1>
-  <p class="tagline">Only the levels that <em>matter.</em></p>
-  <p class="lead">Weekly market analysis and practical lessons on price action, market mechanics and trading risk. Wins and losses stay up.</p>
-  <div class="ctas">
-   <a class="btn primary" href="#levels"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#06100c" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 2v11M3.5 8.5L8 13l4.5-4.5"/></svg>Explore levels</a>
-   <a class="btn ghost" href="/lessons" data-cta="hero-lessons">Browse lessons</a>
+ <div class="hero-in hero-split" id="heroIn">
+  <div class="hero-copy">
+   <p class="tagline">Only the levels that <em>matter.</em></p>
+   <h1>Supply and demand zones, <b>scored by trend and tracked in R.</b></h1>
+   <p class="lead">Weekly zones for forex, indices and gold, the trend behind each one and how far price moved from it. Plus practical lessons. Wins and losses stay up.</p>
+   <div class="ctas">
+    <a class="btn primary" href="#signup" data-cta="hero-email">Get the levels every Sunday</a>
+    <a class="btn ghost" href="#levels">Explore levels</a>
+   </div>
+   {{TICKER}}
   </div>
- {{TICKER}}
+  {{HERO_PANEL}}
  </div>
- <a class="scroll" href="#levels" aria-label="Scroll to the latest levels"></a>
+ <a class="scroll" href="#trend" aria-label="Scroll to the trend panel"></a>
 </section>
+
+{{TREND}}
 
 <section class="levels {{HAS_LEVELS}}" id="levels">
  <div class="sec-head reveal">
   <div>
    <div class="eyebrow">Market analysis</div>
    <h2>Latest levels</h2>
-   <p class="intro">Supply and demand zones across forex, indices and gold, {{TIMEFRAMES}}. Each one shows the market structure, the trend and the reasoning behind the setup.</p>
+   <p class="intro">Supply and demand zones across forex, indices and gold, {{TIMEFRAMES}}. Each one shows the zone, where the idea is invalidated and how far price moved from it, in R.</p>
   </div>
   <div class="sec-tools">
    <div class="filters" role="group" aria-label="Filter levels" data-filter-for="rail">
-    <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Target reached</button><button class="fchip" data-filter="failed">Invalidated</button>
+    <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Respected</button><button class="fchip" data-filter="failed">Invalidated</button>
    </div>
    <div class="arrows">
     <button class="ctl" data-rail="rail" data-dir="-1" aria-label="Previous levels"><svg viewBox="0 0 16 16" fill="none" stroke="#EDF3F8" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg></button>
@@ -45,8 +49,9 @@
   <div class="rail" id="rail" data-stagger>{{CARDS}}<div class="card empty filter-empty" hidden><h3>Nothing here yet.</h3><p>No levels with this status so far.</p></div></div>
  </div>
  <div class="levels-foot"><a class="more" href="/levels">View all levels →</a><a class="more mail-more" href="#signup" data-cta="levels-email">Get these every Sunday →</a></div>
- {{CHECKS}}
 </section>
+
+{{HOW}}
 
 
 <section class="videos lessons-home" id="lessons" {{HAS_LESSONS}}>
@@ -73,28 +78,32 @@
  <div class="vgrid" data-stagger>{{VIDEOS}}</div>
 </section>
 
-<section class="build" id="building">
+<section class="build pro-teaser" id="pro">
  <div class="split reveal">
   <div>
-   <div class="eyebrow">In development</div>
-   <h2>Upcoming features</h2>
+   <div class="eyebrow">Coming soon</div>
+   <h2>Edge Levels Pro</h2>
   </div>
-  <p class="intro">We're developing new tools to help you compare setups, assess market conditions and manage risk.</p>
+  <p class="intro">Everything on the free site, plus the tools to act on it in time: live alerts, every zone with its grade and the full trend dashboard.</p>
  </div>
- <div class="build-grid two" data-stagger>
+ <div class="build-grid" data-stagger>
+  <article class="bcard">
+   <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><rect x="40" y="14" width="160" height="34" rx="10" fill="#192331" stroke="rgba(130,220,193,.45)"/><circle cx="60" cy="31" r="6" fill="#82DCC1"/><g font-family="Manrope, system-ui, sans-serif" font-weight="700"><text x="74" y="29" font-size="10" fill="#EDF3F8">EURUSD H4 · zone touched</text><text x="74" y="41" font-size="8.5" fill="#A9B6C6">now</text></g><rect x="40" y="62" width="160" height="34" rx="10" fill="#192331" stroke="rgba(169,182,198,.25)"/><circle cx="60" cy="79" r="6" fill="#9DCBE9"/><g font-family="Manrope, system-ui, sans-serif" font-weight="700"><text x="74" y="77" font-size="10" fill="#EDF3F8">XAUUSD H4 · reached 2R</text><text x="74" y="89" font-size="8.5" fill="#A9B6C6">2h ago</text></g></svg>
+   <h3>Live alerts</h3>
+   <p>A notification on your phone when price reaches a zone, when it is invalidated and when it reaches 1R, 2R and 3R.</p>
+  </article>
   <article class="bcard">
    <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><rect x="0" y="20" width="240" height="22" fill="rgba(237,147,158,.10)"/><path d="M0 20H240M0 42H240" stroke="rgba(237,147,158,.45)" stroke-dasharray="6 6"/><rect x="0" y="78" width="240" height="22" fill="rgba(130,220,193,.12)"/><path d="M0 78H240M0 100H240" stroke="rgba(130,220,193,.5)" stroke-dasharray="6 6"/><rect x="186" y="24" width="44" height="14" rx="7" fill="#192331" stroke="rgba(169,182,198,.35)"/><text x="208" y="34.5" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="10" fill="#A9B6C6">B</text><rect x="186" y="82" width="44" height="14" rx="7" fill="rgba(130,220,193,.18)" stroke="#82DCC1"/><text x="208" y="92.5" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="10" fill="#82DCC1">S</text></svg>
-   <span class="soon">In progress</span>
-   <h3>Zone ratings</h3>
-   <p>Compare supply and demand zones using a consistent grading system based on technical criteria.</p>
+   <h3>Every zone, graded</h3>
+   <p>All the zones we mark, not just the free ones, each graded S, A or B, while the setup is still open.</p>
   </article>
   <article class="bcard">
    <svg class="bart" viewBox="0 0 240 120" aria-hidden="true"><g font-family="Manrope, system-ui, sans-serif" font-weight="700" font-size="10"><text x="0" y="22" fill="#A9B6C6">XAUUSD</text><text x="0" y="56" fill="#A9B6C6">EURUSD</text><text x="0" y="90" fill="#A9B6C6">GBPJPY</text></g><g><rect x="62" y="14" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="14" width="126" height="8" rx="4" fill="#82DCC1"/><rect x="62" y="48" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="48" width="66" height="8" rx="4" fill="#9DCBE9"/><rect x="62" y="82" width="150" height="8" rx="4" fill="rgba(169,182,198,.12)"/><rect x="62" y="82" width="30" height="8" rx="4" fill="#ED939E"/></g><g font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="11" fill="#EDF3F8" text-anchor="end"><text x="240" y="23">8.4</text><text x="240" y="57">4.4</text><text x="240" y="91">2.0</text></g></svg>
-   <span class="soon">In progress</span>
-   <h3>Trend dashboard</h3>
-   <p>Compare trend direction and strength across markets and timeframes with a 0–10 score.</p>
+   <h3>Full trend dashboard</h3>
+   <p>The 0–10 trend score for every market, updated at each 4-hour close, with structure, moving averages, momentum and ADX.</p>
   </article>
  </div>
+ <div class="pro-cta reveal"><p><b>Founding members:</b> {{PRO_FOUNDING}}/month for life, for the first {{PRO_SPOTS}} members.</p><a class="btn primary" href="/pro" data-cta="home-pro">Join the waitlist</a></div>
 </section>
 
 <section class="strip strip-mail reveal" id="signup">

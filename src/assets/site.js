@@ -376,6 +376,43 @@
     $$('.score').forEach(s => co.observe(s));
   }
 
+  /* trend panel: Daily direction for every market, score for the free ones (from /api/trend) */
+  const tgrids = $$('[data-trend]');
+  const tmore = $('[data-tmore]');
+  if (tmore) tmore.addEventListener('click', () => { $('#trend').classList.add('show-all'); tmore.remove(); });
+  if (tgrids.length) {
+    const DIR = { up: ['▲ Up', 'up'], down: ['▼ Down', 'down'], range: ['↔ Range', 'range'] };
+    const ago = t => {
+      const m = Math.max(1, Math.round((Date.now() - t) / 60000));
+      return m < 60 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+    };
+    fetch('/api/trend', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d || !d.assets) return;
+      let last = 0, any = false;
+      d.assets.forEach(a => {
+        if (!a.dir) return;
+        any = true; last = Math.max(last, a.t || 0);
+        tgrids.forEach(g => {
+          const row = $('.trow[data-sym="' + a.symbol + '"]', g);
+          if (!row) return;
+          const [txt, cls] = DIR[a.dir] || ['–', ''];
+          const dir = $('[data-dir]', row); dir.textContent = txt; dir.className = 'tdirx ' + cls;
+          row.classList.add('has', cls);
+          if (a.score != null) {
+            row.dataset.score = a.score;
+            $('[data-score]', row).textContent = Number(a.score).toFixed(1);
+            $('.tbar i', row).style.width = (a.score * 10) + '%';
+          }
+        });
+      });
+      // strongest trends first, locked ones after
+      const g = $('#trend [data-trend]');
+      if (g) $$('.trow', g).sort((x, y) => (+y.dataset.score || -1) - (+x.dataset.score || -1)).forEach(r => g.appendChild(r));
+      const upd = $('[data-trend-upd]');
+      if (any && upd) upd.textContent = 'Updated ' + ago(last) + '.';
+    }).catch(() => {});
+  }
+
   /* email signup -> Kit (the email never touches our server) */
   const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   document.addEventListener('submit', async e => {
@@ -392,12 +429,15 @@
       msg.classList.add('err'); msg.textContent = 'Signups open very soon. Subscribe on YouTube in the meantime.'; return;
     }
     btn.disabled = true;
-    const action = cfg.kitAction;
+    const pro = form.dataset.list === 'pro';
+    const action = pro ? (cfg.kitProAction || cfg.kitAction) : cfg.kitAction;
     const fd = new FormData(); fd.append('email_address', email);
     const done = () => {
       form.classList.add('done');
-      msg.innerHTML = '<b>Almost there.</b> Check your inbox and confirm your email to get the checklist and Sunday’s levels.';
-      track('signup', { location: form.dataset.loc });
+      msg.innerHTML = pro
+        ? '<b>You’re on the list.</b> Check your inbox and confirm your email. We’ll write when Pro opens, with your founding price.'
+        : '<b>Almost there.</b> Check your inbox and confirm your email to get the checklist and Sunday’s levels.';
+      track(pro ? 'pro_waitlist' : 'signup', { location: form.dataset.loc });
     };
     try {
       const r = await fetch(action, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });

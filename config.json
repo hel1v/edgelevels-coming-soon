@@ -12,5 +12,25 @@
   "umami_website_id": "cf3384fc-0244-4766-8276-1b0c5048aa95",
   "home_latest_count": 12,
   "scoreboard_min_closed": 5,
-  "tracking_since": "December 2026"
+  "tracking_since": "December 2026",
+  "kit_pro_form_action": "",
+  "trend_assets": [
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "AUDUSD",
+    "EURJPY",
+    "GBPJPY",
+    "CHFJPY",
+    "XAUUSD",
+    "NAS100",
+    "SPX500"
+  ],
+  "trend_free": [
+    "EURUSD",
+    "XAUUSD"
+  ],
+  "pro_price_founding": "$9",
+  "pro_price_regular": "$19",
+  "pro_founding_spots": 50
 }

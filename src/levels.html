@@ -16,7 +16,7 @@
 
 <section class="archive {{HAS_LEVELS}}" id="all">
  <div class="filters" role="group" aria-label="Filter levels" data-filter-for="grid">
-  <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Target reached</button><button class="fchip" data-filter="failed">Invalidated</button><button class="fchip" data-filter="closed">Cancelled / expired</button>
+  <button class="fchip on" data-filter="all">All</button><button class="fchip" data-filter="active">Active</button><button class="fchip" data-filter="worked">Respected</button><button class="fchip" data-filter="failed">Invalidated</button><button class="fchip" data-filter="closed">Cancelled / expired</button>
  </div>
  <div class="grid" id="grid" data-stagger>{{CARDS}}<div class="card empty filter-empty" hidden><h3>Nothing here yet.</h3><p>No levels with this status so far.</p></div></div>
 </section>
@@ -25,7 +25,7 @@
  <div class="how-text">
   <div class="eyebrow">Methodology</div>
   <h2 class="h3">How we select each level</h2>
-  <p>We evaluate five conditions and look for a minimum planned risk-to-reward ratio of 1:2. The reference entry is the edge of the zone, the invalidation sits just beyond it and the target is set when the level is published.</p>
+  <p>We publish zones, not trade calls. Each zone must meet five conditions, and each one comes with a clear invalidation just beyond it. We don't set a target: instead, we measure how far price moved from the zone.</p>
   <ol class="five">
    <li><b>Strong departure.</b> Price moved sharply away from the zone, leaving a visible imbalance.</li>
    <li><b>Break of structure.</b> The move broke a previous swing high or low.</li>
@@ -34,7 +34,14 @@
    <li><b>Clear invalidation.</b> A specific price level defines when the original analysis is no longer valid.</li>
   </ol>
   <h3 class="h4">How levels are evaluated</h3>
-  <p>We track price against each setup and update its status. A setup is invalidated when a 4-hour candle closes beyond the invalidation level, so a loss can end up larger than the planned risk. If the target and the invalidation fall in the same 4-hour candle, we count the setup as invalidated. A setup expires if price does not reach the zone within 10 trading days, or reaches the target without reaching the zone first. Expired and cancelled setups are not counted as wins or losses.</p>
+  <p>Results are measured in R. 1R is the distance from the edge of the zone to the invalidation. Once price reaches the zone, we track it on 4-hour closes, the same rule for both sides:</p>
+  <ul class="rules">
+   <li><b>Respected:</b> a 4-hour candle closes at least 1R away from the zone, in the expected direction, before the invalidation.</li>
+   <li><b>Invalidated:</b> a 4-hour candle closes beyond the invalidation level before the zone reaches 1R.</li>
+   <li><b>Max reached:</b> the furthest 4-hour close in R before the invalidation, for example 2.4R. This is what the history shows for every zone.</li>
+   <li><b>Expired:</b> price does not reach the zone within 10 trading days.</li>
+  </ul>
+  <p>Expired and cancelled zones are not counted as wins or losses. Earlier levels were published with a target; they keep it as part of their original analysis.</p>
   <p>The original analysis remains available alongside dated updates.</p>
  </div>
  <ul class="status-list">{{STATUS_LIST}}</ul>

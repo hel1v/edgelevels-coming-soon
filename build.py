@@ -50,12 +50,14 @@ SITE = CFG["site_url"].rstrip("/")
 
 STATUSES = {
     "active": ("Active", "Price has yet to reach the zone."),
-    "triggered": ("Triggered", "Price has reached the zone."),
-    "worked": ("Target reached", "Price reached the target before the invalidation."),
-    "failed": ("Invalidated", "A 4-hour candle closed beyond the invalidation level before price reached the target."),
+    "triggered": ("Touched", "Price has reached the zone. We track how far it moves, in R."),
+    "worked": ("Respected", "After reaching the zone, a 4-hour candle closed at least 1R away in the expected direction."),
+    "failed": ("Invalidated", "A 4-hour candle closed beyond the invalidation level before the zone reached 1R."),
     "cancelled": ("Cancelled", "Market conditions changed before price reached the zone, for example the Daily trend turned."),
     "expired": ("Expired", "Price did not reach the zone within 10 trading days, or reached the target without reaching the zone first."),
 }
+# names used in level files -> internal keys
+STATUS_ALIASES = {"touched": "triggered", "respected": "worked", "invalidated": "failed"}
 GROUP = {"active": "active", "triggered": "active", "worked": "worked", "failed": "failed",
          "cancelled": "closed", "expired": "closed"}
 CRITERIA = [
@@ -287,7 +289,7 @@ def ticker(levels):
     for L in levels[:2]:
         out.append(f'<a class="tick" href="{L["url"]}" data-slug="{L["slug"]}"><span class="tdot st-{L["status"]}-t"></span>'
                    f'<b>{esc(L["symbol"])} {esc(L["tf"])}</b><span class="tdir">{L["dir"].title()}</span><span class="st-{L["status"]}-t">{STATUSES[L["status"]][0]}</span>'
-                   + (f'<span class="ago">target reached · 1:{L["rr"]}</span>' if L["status"] == "worked"
+                   + (f'<span class="ago">{r_text(L)}</span>' if L["status"] in ("worked", "failed") and L["max_r"] is not None
                       else f'<span class="ago">invalidated · −1R</span>' if L["status"] == "failed"
                       else f'<span class="ago" data-time="{L["date"]:%Y-%m-%dT%H:%M:00Z}">{nice_date(L["date"])}</span>') + '</a>')
     return ('<div class="ticker">' + "".join(out) + "</div>") if out else ""
@@ -350,7 +352,7 @@ def load_level(folder):
     n_err = len(errors)
 
     for key in ("symbol", "timeframe", "published", "direction", "status", "zone",
-                "invalidation", "target", "summary"):
+                "invalidation", "summary"):
         if not fm.get(key):
             fail(folder, f'missing "{key}"')
     if len(errors) > n_err:
@@ -369,6 +371,7 @@ def load_level(folder):
     if L["dir"] not in ("long", "short"):
         fail(folder, '"direction" must be long or short')
     L["status"] = str(fm["status"]).strip().lower()
+    L["status"] = STATUS_ALIASES.get(L["status"], L["status"])
     if L["status"] not in STATUSES:
         fail(folder, f'"status" must be one of: {", ".join(STATUSES)}')
 
@@ -376,15 +379,17 @@ def load_level(folder):
     if not isinstance(zone, dict) or "top" not in zone or "bottom" not in zone:
         fail(folder, '"zone" needs "top" and "bottom"')
         return None
-    raw_nums = [zone["top"], zone["bottom"], fm["invalidation"], fm["target"]] + ([fm["entry"]] if fm.get("entry") else [])
+    has_tgt = bool(str(fm.get("target") or "").strip())
+    raw_nums = [zone["top"], zone["bottom"], fm["invalidation"]] + ([fm["target"]] if has_tgt else []) + ([fm["entry"]] if fm.get("entry") else [])
     dp = max(decimals(x) for x in raw_nums)
     top, bot = num(zone["top"], "zone.top", folder), num(zone["bottom"], "zone.bottom", folder)
-    inv, tgt = num(fm["invalidation"], "invalidation", folder), num(fm["target"], "target", folder)
+    inv = num(fm["invalidation"], "invalidation", folder)
+    long_ = L["dir"] == "long"
+    tgt = num(fm["target"], "target", folder) if has_tgt else ((top if long_ else bot) + (1 if long_ else -1) * 2 * abs((top if long_ else bot) - inv))
     if top < bot:  # typed the other way round in the admin: just swap
         top, bot = bot, top
     if top == bot:
         fail(folder, "zone top and bottom are the same price")
-    long_ = L["dir"] == "long"
     entry = num(fm["entry"], "entry", folder) if fm.get("entry") else (top if long_ else bot)
     if long_ and not (inv < bot and tgt > top):
         fail(folder, "for a long: invalidation goes below the zone and target above it")
@@ -392,10 +397,25 @@ def load_level(folder):
         fail(folder, "for a short: invalidation goes above the zone and target below it")
     risk, reward = abs(entry - inv), abs(tgt - entry)
     rr = reward / risk if risk else 0
-    if round(rr, 6) < 2:
+    if has_tgt and round(rr, 6) < 2:
         fail(folder, f"risk:reward is 1:{rr:.2f}. Edge Levels need at least 1:2")
     fmt = lambda v: f"{v:,.{dp}f}"
-    L.update(top=fmt(top), bottom=fmt(bot), inv=fmt(inv), target=fmt(tgt), entry=fmt(entry), rr=f"{rr:.1f}")
+    L.update(top=fmt(top), bottom=fmt(bot), inv=fmt(inv), target=fmt(tgt) if has_tgt else "", entry=fmt(entry),
+             rr=f"{rr:.1f}" if has_tgt else "", one_r=fmt(risk))
+    mr = str(fm.get("max_r") or "").strip()
+    try:
+        L["max_r"] = round(float(mr), 1) if mr else None
+    except ValueError:
+        fail(folder, f'"max_r" must be a number, like 2.4 (got {mr})')
+        L["max_r"] = None
+    L["grade"] = str(fm.get("grade") or "").strip().upper()
+    if L["grade"] and L["grade"] not in ("S", "A", "B"):
+        fail(folder, '"grade" must be S, A or B')
+    L["tier"] = str(fm.get("tier") or "free").strip().lower()
+    if L["tier"] not in ("free", "pro"):
+        fail(folder, '"tier" must be free or pro')
+    # Pro levels stay locked while they are open; once closed they are public, with their result
+    L["locked"] = L["tier"] == "pro" and L["status"] in ("active", "triggered")
 
     crit = fm.get("criteria") or {}
     missing = [label for key, label in CRITERIA if not truthy(crit.get(key, "false"))]
@@ -472,6 +492,7 @@ def load_level(folder):
             fail(folder, f"update #{i + 1}: {e}")
             continue
         st = str(u.get("status") or "").strip().lower()
+        st = STATUS_ALIASES.get(st, st)
         if st and st not in STATUSES:
             fail(folder, f'update #{i + 1}: status "{st}" is not valid')
         ups.append({"date": d, "has_time": t, "status": st, "note": " ".join(str(u.get("note") or "").split())})
@@ -503,7 +524,8 @@ def head(title, desc, canonical, og_image, og_type="website", extra=""):
     rep = {
         "{{TITLE}}": esc(title), "{{DESC}}": esc(desc), "{{CANONICAL}}": esc(canonical),
         "{{OG_IMAGE}}": esc(og_image), "{{OG_TYPE}}": og_type, "{{ANALYTICS}}": analytics,
-        "{{EL_CONFIG}}": json.dumps({"kitAction": CFG.get("kit_form_action", "").strip()}),
+        "{{EL_CONFIG}}": json.dumps({"kitAction": CFG.get("kit_form_action", "").strip(),
+                                     "kitProAction": (CFG.get("kit_pro_form_action") or CFG.get("kit_form_action", "")).strip()}),
         "{{CSS_V}}": asset_version("site.css"), "{{JS_V}}": asset_version("site.js"),
         "{{EXTRA}}": extra,
     }
@@ -527,8 +549,65 @@ def chrome(page):
     page = page.replace("{{YOUTUBE_URL}}", esc(CFG["youtube_url"]))
     page = page.replace("{{MARKETS}}", esc(CFG.get("markets", ""))).replace("{{TIMEFRAMES}}", esc(CFG.get("timeframes", "")))
     page = page.replace("{{CONTACT_EMAIL}}", esc(CFG.get("contact_email", "")))
+    page = page.replace("{{PRO_FOUNDING}}", esc(CFG.get("pro_price_founding", ""))).replace("{{PRO_REGULAR}}", esc(CFG.get("pro_price_regular", "")))
+    page = page.replace("{{PRO_SPOTS}}", str(CFG.get("pro_founding_spots", "")))
     page = page.replace("{{JS_V}}", asset_version("site.js"))
     return page
+
+
+def trend_panel():
+    free = {a.upper() for a in CFG.get("trend_free", [])}
+    rows = []
+    for a in CFG.get("trend_assets", []):
+        a = a.upper()
+        score = ('<span class="tscore" data-score>–</span>' if a in free else
+                 f'<span class="tscore tlock" aria-label="{esc(a)} score: Pro">{LOCK_SVG}</span>')
+        rows.append(f'<div class="trow{"" if a in free else " is-locked"}" data-sym="{esc(a)}"><b class="tsym">{esc(a)}</b>'
+                    f'<span class="tdirx" data-dir>–</span><span class="tbar"><i></i></span>{score}</div>')
+    return f'''<section class="trend" id="trend">
+ <div class="sec-head reveal">
+  <div>
+   <div class="eyebrow">Market context</div>
+   <h2>Trend strength</h2>
+   <p class="intro">The direction of the Daily trend and its strength from 0 to 10, scored from market structure, moving averages, momentum and ADX. We only look for zones in the direction of the trend.</p>
+  </div>
+ </div>
+ <div class="tgrid reveal" data-trend>{"".join(rows)}</div>
+ <button class="tmore" type="button" data-tmore>Show all {len(rows)} markets</button>
+ <div class="tfoot"><p class="tnote"><span data-trend-upd>Live trend data starts soon.</span> Free: direction for every market and the score for {" and ".join(sorted(free))}, at the daily close.</p>
+ <a class="btn ghost sm" href="/pro" data-cta="trend-unlock">{LOCK_SVG}Unlock {len(rows) - len(free)} more scores with Pro</a></div>
+</section>'''
+
+
+def hero_panel(levels):
+    free = [a.upper() for a in CFG.get("trend_assets", []) if a.upper() in {f.upper() for f in CFG.get("trend_free", [])}]
+    locked = next((a.upper() for a in CFG.get("trend_assets", []) if a.upper() not in free), "")
+    rows = "".join(f'<div class="trow" data-sym="{esc(a)}"><b class="tsym">{esc(a)}</b><span class="tdirx" data-dir>–</span>'
+                   f'<span class="tbar"><i></i></span><span class="tscore" data-score>–</span></div>' for a in free)
+    if locked:
+        rows += (f'<div class="trow is-locked"><b class="tsym">{esc(locked)}</b><span class="tdirx">···</span>'
+                 f'<span class="tbar"><i></i></span><span class="tscore tlock">{LOCK_SVG}</span></div>')
+    L = next((x for x in levels if not x["locked"]), None)
+    zone = ""
+    if L:
+        res = (f'<span class="hp-r"><b>{L["max_r"]:g}R</b> max reached</span>' if L["max_r"] is not None
+               else f'<span class="hp-r">{chip(L["status"])}</span>')
+        zone = (f'<a class="hp-zone" href="{L["url"]}" data-slug="{L["slug"]}"><div class="hp-ztop"><b>{esc(L["symbol"])}</b>'
+                f'<span class="tf">{esc(L["tf"])}</span>{dir_tag(L)}</div>'
+                f'<div class="hp-band {L["dir"]}"><span>{L["zone_word"].title()} zone</span><b>{L["bottom"]} – {L["top"]}</b></div>'
+                f'<div class="hp-zfoot"><span>Invalidation <b>{L["inv"]}</b></span>{res}</div></a>')
+    return (f'<div class="hero-panel" data-trend aria-label="Live preview">'
+            f'<div class="hp-head"><span class="hp-dot"></span>Trend strength · Daily</div>{rows}'
+            f'<div class="hp-head hp-head2">Latest zone</div>{zone}</div>')
+
+
+def how_section():
+    steps = [("Mark the zone", "A supply or demand zone that meets all five criteria, in the direction of the Daily trend."),
+             ("Price reaches it", "We wait. Nothing happens until price comes back to the zone. Alerts go out when it does."),
+             ("Measure the result, in R", "1R is the distance to the invalidation. We record how far price moved before it was invalidated: 1R, 2R, 3R…")]
+    li = "".join(f'<li><i>0{n}</i><h3>{t}</h3><p>{d}</p></li>' for n, (t, d) in enumerate(steps, 1))
+    return (f'<section class="how-home" id="how-it-works"><div class="sec-head reveal"><div><div class="eyebrow">How it works</div>'
+            f'<h2>Zones, not trade calls.</h2></div></div><ol class="steps" data-stagger>{li}</ol>{checks_row()}</section>')
 
 
 def chip(status):
@@ -548,18 +627,63 @@ def img_tag(src, alt, size, cls="", lazy=True):
     return f'<img src="{esc(src)}" alt="{esc(alt)}"{wh}{ld}{(" class=" + chr(34) + cls + chr(34)) if cls else ""}>'
 
 
+PRO_SUMMARY = "A Pro level. The zone and its invalidation are published for everyone when the setup closes."
+LOCK_SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+            'stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')
+
+
+def r_text(L):
+    """How far price moved from the zone, in R."""
+    if L["max_r"] is None:
+        return ""
+    if L["status"] == "failed" and L["max_r"] < 1:
+        return "invalidated · −1R"
+    return f'reached {L["max_r"]:g}R'
+
+
+def grade_tag(L):
+    return f'<span class="grade g-{L["grade"].lower()}" title="Zone grade">{L["grade"]}</span>' if L["grade"] else ""
+
+
 def card(L):
     draft = '<span class="draft-tag">Draft</span>' if L["draft"] else ""
-    return f'''<a class="card" href="{L["url"]}" data-slug="{L["slug"]}" data-group="{GROUP[L["status"]]}">
- <div class="card-top"><span class="sym">{esc(L["symbol"])}</span><span class="tf">{esc(L["tf"])}</span>{draft}{chip(L["status"])}</div>
+    pro = '<span class="pro-tag">Pro</span>' if L["tier"] == "pro" else ""
+    if L["locked"]:
+        thumb = (f'<div class="thumb locked">{LOCK_SVG}<b>Pro level</b>'
+                 f'<span>Zone and invalidation unlock for everyone when the setup closes.</span></div>')
+        foot = f'<span>Zone <b class="lockd">{LOCK_SVG}Pro</b></span>'
+    else:
+        thumb = f'<div class="thumb">{img_tag(f'{L["url"]}/{L["thumb"]}', f'{L["symbol"]} {L["tf"]} chart', L["thumb_size"])}</div>'
+        right = (f'<b class="big-r">{L["max_r"]:g}R</b>' if L["max_r"] is not None and L["status"] != "failed"
+                 else f'Invalidation <b>{L["inv"]}</b>')
+        foot = f'<span>Zone <b>{L["bottom"]} – {L["top"]}</b></span><span>{right}</span>'
+    return f'''<a class="card{" is-locked" if L["locked"] else ""}" href="{L["url"]}" data-slug="{L["slug"]}" data-group="{GROUP[L["status"]]}">
+ <div class="card-top"><span class="sym">{esc(L["symbol"])}</span><span class="tf">{esc(L["tf"])}{(" · " + L["grade"]) if L["grade"] else ""}</span>{pro}{draft}{chip(L["status"])}</div>
  <div class="card-meta">{dir_tag(L)}<span>{nice_date(L["date"])}</span></div>
- <div class="thumb">{img_tag(f'{L["url"]}/{L["thumb"]}', f'{L["symbol"]} {L["tf"]} chart', L["thumb_size"])}</div>{('<p class="lead-t">' + L["lead"] + '</p>') if L["lead"] else ""}
- <div class="card-foot"><span>Zone <b>{L["bottom"]} – {L["top"]}</b></span><span>RR <b>1:{L["rr"]}</b></span></div>
+ {thumb}{('<p class="lead-t">' + L["lead"] + '</p>') if L["lead"] and not L["locked"] else ""}
+ <div class="card-foot">{foot}</div>
 </a>'''
+
+
+def detail_locked(L, h):
+    return f'''<article class="lv" data-slug="{L["slug"]}">
+ <header class="lv-head">
+  <div class="lv-kicker">{dir_tag(L)}<span>{L["zone_word"].title()} zone</span><span>Published {nice_date(L["date"], L["has_time"])}</span></div>
+  <div class="lv-titlerow"><{h} class="lv-title">{esc(L["symbol"])} <b>{esc(L["tf"])}</b></{h}>{grade_tag(L)}<span class="pro-tag">Pro</span>{chip(L["status"])}</div>
+ </header>
+ <div class="lv-locked">{LOCK_SVG}
+  <h3>This is a Pro level</h3>
+  <p>While the setup is open, the zone, the invalidation and the chart are for Edge Levels Pro members. When it closes, the full analysis is published here for everyone, with how far price moved in R.</p>
+  <a class="btn primary" href="/pro" data-cta="locked-level">Join the Pro waitlist</a>
+ </div>
+ <p class="lv-risk">Educational example of a method, not a trade instruction. Levels and outcomes are hypothetical and do not represent live trading results.</p>
+</article>'''
 
 
 def detail(L, standalone):
     h = "h1" if standalone else "h2"
+    if L["locked"]:
+        return detail_locked(L, h)
     abs_url = SITE + L["url"]
     checks = "".join(
         f'<li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{esc(label)}</li>'
@@ -582,15 +706,15 @@ def detail(L, standalone):
     return f'''<article class="lv" data-slug="{L["slug"]}">
  <header class="lv-head">
   <div class="lv-kicker">{dir_tag(L)}<span>{L["zone_word"].title()} zone</span><span>Published {nice_date(L["date"], L["has_time"])}</span></div>
-  <div class="lv-titlerow"><{h} class="lv-title">{esc(L["symbol"])} <b>{esc(L["tf"])}</b></{h}>{chip(L["status"])}</div>
+  <div class="lv-titlerow"><{h} class="lv-title">{esc(L["symbol"])} <b>{esc(L["tf"])}</b></{h}>{grade_tag(L)}{chip(L["status"])}</div>
   <p class="lv-summary">{esc(L["summary"])}</p>
  </header>
  <figure class="lv-chart zoomable" tabindex="0" role="button" aria-label="Open the chart full screen">{img_tag(f'{L["url"]}/{L["chart"]}', f'{L["symbol"]} {L["tf"]} {L["zone_word"]} zone chart', L["chart_size"], lazy=False)}<span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 11.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.2 10.2L14.5 14.5M4.5 6.5h4M6.5 4.5v4"/></svg>Expand chart</span></figure><p class="chart-credit">Chart: TradingView</p>
  <dl class="lv-nums">
   <div><dt>Zone</dt><dd>{L["bottom"]} – {L["top"]}</dd></div>
   <div><dt>Invalidation</dt><dd class="red">{L["inv"]}</dd></div>
-  <div><dt>Target</dt><dd class="mint">{L["target"]}</dd></div>
-  <div><dt>Risk-to-reward</dt><dd>1 : {L["rr"]}</dd></div>
+  {(f'<div><dt>Original target</dt><dd>{L["target"]}</dd></div>') if L["target"] else (f'<div><dt>1R</dt><dd>{L["one_r"]}</dd></div>')}
+  <div><dt>Max reached</dt><dd class="mint">{(f'{L["max_r"]:g}R') if L["max_r"] is not None else ("Not touched yet" if L["status"] == "active" else "Tracking")}</dd></div>
  </dl>
  <p class="lv-status-note">{chip(L["status"])} {esc(tip)}{(' <b class="lead-t">' + L["lead"] + '.</b>') if L["lead"] else ""}</p>
  <section class="lv-sec"><h3>Setup criteria</h3><ul class="lv-checks">{checks}</ul></section>
@@ -605,7 +729,7 @@ def detail(L, standalone):
 
 
 def scoreboard(levels, link=True, note=False):
-    closed = sum(1 for L in levels if L["status"] in ("worked", "failed"))
+    closed = sum(1 for L in levels if L["status"] in ("worked", "failed") and not L["locked"])
     if not levels or closed < int(CFG.get("scoreboard_min_closed", 5)):
         if note:
             return (f'<p class="score-note">Tracking since <b>{esc(CFG.get("tracking_since", ""))}</b>. '
@@ -615,10 +739,16 @@ def scoreboard(levels, link=True, note=False):
     c = {g: sum(1 for L in levels if GROUP[L["status"]] == g) for g in ("active", "worked", "failed")}
     return (f'<div class="score"><span class="sc"><b>{n}</b> level{"s" if n != 1 else ""} published</span>'
             f'<span class="sc st-active-t"><b>{c["active"]}</b> active</span>'
-            f'<span class="sc st-worked-t"><b>{c["worked"]}</b> target reached</span>'
+            f'<span class="sc st-worked-t"><b>{c["worked"]}</b> respected</span>'
             f'<span class="sc st-failed-t"><b>{c["failed"]}</b> invalidated</span>'
+            + avg_r(levels)
             + (f'<a class="sc-link" href="/levels#how">Explore the methodology →</a>' if link else "") + '</div>'
             '<p class="score-note">Hypothetical setups for education, not live trades. Small samples can change quickly.</p>')
+
+
+def avg_r(levels):
+    rs = [L["max_r"] for L in levels if L["status"] in ("worked", "failed") and L["max_r"] is not None]
+    return f'<span class="sc"><b>{sum(rs) / len(rs):.1f}R</b> average max reach</span>' if rs else ""
 
 
 CHECK_TIPS = {
@@ -635,7 +765,7 @@ def checks_row():
         f'<button class="ck" type="button" aria-describedby="tip-{k}"><i>0{n}</i>{esc(label)}'
         f'<span class="ck-tip" role="tooltip" id="tip-{k}">{esc(CHECK_TIPS[k])}</span></button>'
         for n, (k, label) in enumerate(CRITERIA, 1))
-    return (f'<div class="checks reveal"><p class="checks-lead"><b>How we select each level:</b> five conditions and a minimum planned risk-to-reward of 1:2.</p>'
+    return (f'<div class="checks reveal"><p class="checks-lead"><b>How we select each level:</b> five conditions, then we track how far price moves from the zone, in R.</p>'
             f'<div class="checks-row">{items}</div><a class="sc-link" href="/levels#how">Explore the methodology →</a></div>')
 
 
@@ -654,7 +784,7 @@ def rss(levels):
    <link>{SITE}{L["url"]}</link>
    <guid isPermaLink="true">{SITE}{L["url"]}</guid>
    <pubDate>{L["date"]:%a, %d %b %Y %H:%M:00} +0000</pubDate>
-   <description>{esc(L["summary"])}</description>
+   <description>{esc(PRO_SUMMARY if L["locked"] else L["summary"])}</description>
   </item>""")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
@@ -674,13 +804,14 @@ def weekly_email(levels, lessons=()):
     """The Sunday email: an email-safe HTML block (tables + inline styles) for Kit's HTML block."""
     now = dt.datetime.utcnow()
     since = now - dt.timedelta(days=7)
-    fresh = [L for L in levels if L["date"] >= since]
+    fresh = [L for L in levels if L["date"] >= since and not L["locked"]]
+    pro_new = sum(1 for L in levels if L["date"] >= since and L["locked"])
     moved = [L for L in levels if L not in fresh and any(u["date"] >= since for u in L["updates"])]
     utm = "?utm_source=newsletter&utm_medium=email&utm_campaign=weekly-" + now.strftime("%Y-%m-%d")
     names = ", ".join(dict.fromkeys(L["symbol"] for L in fresh)) or "no new zones"
     subject = f"This week's levels: {names}"
     pre = (f"{len(fresh)} new level{'s' if len(fresh) != 1 else ''}"
-           + (f" + how {len(moved)} from before played out" if moved else "") + ". Marked before the move.")
+           + (f" + how {len(moved)} from before played out" if moved else "") + ". Zones, invalidation and the reasoning.")
     F = "font-family:'DM Sans',Arial,Helvetica,sans-serif"
     H = "font-family:Manrope,'DM Sans',Arial,Helvetica,sans-serif"
     INK, MUTED, LINE = "#1d2733", "#6b7785", "#e3e9ef"
@@ -716,9 +847,9 @@ def weekly_email(levels, lessons=()):
              f'<div style="{H};font-size:24px;line-height:1.25;font-weight:700;color:#EDF3F8;margin-top:6px">'
              f'This week\'s levels.</div>'
              f'<div style="{F};font-size:15px;line-height:1.55;color:#A9B6C6;margin-top:6px">'
-             f'Every one passed the 5 checks and offers at least 1:2. The full reasoning is one click away.</div>'
+             f'Every zone meets the five setup criteria. We track how far price moves from each one, in R.</div>'
              f'</td></tr>')
-    t.append("Hi,\n\nHere are this week's Edge Levels. Every one passed the 5 checks and offers at least 1:2. The full reasoning is one click away.\n")
+    t.append("Hi,\n\nHere are this week's Edge Levels. Every zone meets the five setup criteria. We track how far price moves from each one, in R.\n")
     if fresh:
         t.append("NEW THIS WEEK\n")
         for L in fresh:
@@ -739,13 +870,13 @@ def weekly_email(levels, lessons=()):
                      f'<tr><td style="padding:14px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
                      f'style="border:1px solid {LINE};border-radius:10px;border-collapse:separate"><tr>'
                      + stat("Zone", f'{L["bottom"]} – {L["top"]}') + stat("Invalidation", L["inv"], right=False) + '</tr><tr>'
-                     + stat("Target", L["target"], top=True) + stat("Risk : reward", f'1:{L["rr"]}', "#0f7a5c", right=False, top=True)
+                     + stat("1R", L["one_r"], top=True) + stat("Grade", L["grade"] or "–", "#0f7a5c", right=False, top=True)
                      + f'</tr></table></td></tr>'
                      f'<tr><td style="padding:14px 18px 0;{F};font-size:15px;line-height:1.6;color:{INK}">{esc(L["summary"])}</td></tr>'
                      f'<tr><td style="padding:14px 18px 18px">{button("Read the reasoning →", link)}</td></tr>'
                      f'</table></td></tr>')
             t.append(f"{arrow} {L['symbol']} {L['tf']} · {L['dir'].title()} ({L['zone_word']})\n"
-                     f"Zone {L['bottom']} – {L['top']} · Invalidation {L['inv']} · Target {L['target']} · RR 1:{L['rr']}\n"
+                     f"Zone {L['bottom']} – {L['top']} · Invalidation {L['inv']}\n"
                      f"{L['summary']}\nRead the reasoning: {link}\n")
     if moved:
         h.append(f'<tr><td style="padding-top:26px;{H};font-size:18px;font-weight:700;color:#0d1420">How earlier levels played out</td></tr>'
@@ -1100,7 +1231,8 @@ def main():
     home = home.replace("{{HAS_LEVELS}}", "has-levels" if latest else "no-levels")
     home = home.replace("{{LEVEL_DATA}}", data_blob(latest))
     home = home.replace("{{TICKER}}", ticker(levels))
-    home = home.replace("{{CHECKS}}", checks_row())
+    home = home.replace("{{TREND}}", trend_panel())
+    home = home.replace("{{HERO_PANEL}}", hero_panel(levels)).replace("{{HOW}}", how_section())
     home = home.replace("{{EMAIL_PREVIEW}}", email_preview(levels))
     home = home.replace("{{VIDEOS}}", videos_html(youtube_videos()))
     recent = sorted(lessons, key=lambda X: X["date"], reverse=True)[:3]
@@ -1127,34 +1259,44 @@ def main():
         others = [o for o in levels if o is not L][:3]
         ld = {"@context": "https://schema.org", "@type": "Article", "headline": page_title(L),
               "description": L["summary"], "datePublished": L["date"].strftime("%Y-%m-%dT%H:%M:00Z"),
-              "image": SITE + L["url"] + "/" + L["chart"], "url": SITE + L["url"],
+              "image": (og_default if L["locked"] else SITE + L["url"] + "/" + L["chart"]), "url": SITE + L["url"],
               "author": {"@type": "Organization", "name": "Edge Levels", "url": SITE},
               "publisher": {"@type": "Organization", "name": "Edge Levels", "url": SITE}}
         if L["updates"]:
             ld["dateModified"] = L["updates"][-1]["date"].strftime("%Y-%m-%dT%H:%M:00Z")
         extra = ('<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + "</script>"
                  + ('<meta name="robots" content="noindex">' if L["draft"] else ""))
-        p = tpl.replace("{{HEAD}}", head(page_title(L), L["summary"], SITE + L["url"],
-                                         SITE + L["url"] + "/" + L["chart"], "article", extra))
+        desc = PRO_SUMMARY if L["locked"] else L["summary"]
+        if L["locked"]:
+            ld["description"] = desc
+        p = tpl.replace("{{HEAD}}", head(page_title(L), desc, SITE + L["url"],
+                                         og_default if L["locked"] else SITE + L["url"] + "/" + L["chart"], "article", extra))
         p = p.replace("{{DETAIL}}", detail(L, True)).replace("{{SLUG}}", L["slug"]).replace("{{CRUMB}}", esc(f'{L["symbol"]} {L["tf"]}'))
         p = p.replace("{{MORE}}", ('<section class="more-levels"><div class="eyebrow">Related levels</div><div class="grid" data-stagger>'
                                    + "".join(card(o) for o in others) + '</div><a class="more" href="/levels">See all levels →</a></section>')
                       if others else "")
         p = p.replace("{{LEVEL_DATA}}", data_blob(others))
         write(f'levels/{L["slug"]}/index.html', chrome(p))
-        for name in L["files"]:
+        for name in ([] if L["locked"] else L["files"]):
             dst = os.path.join(OUT, "levels", L["slug"], name)
             if name in L["cleaned"]:
                 with open(dst, "wb") as f:
                     f.write(L["cleaned"][name])
             else:
                 shutil.copy2(os.path.join(CONTENT, L["folder"], name), dst)
-        if L["download"]:
+        if L["download"] and not L["locked"]:
             with open(os.path.join(OUT, "levels", L["slug"], L["download"][0]), "wb") as f:
                 f.write(L["download"][1])
 
     # lessons
     build_lessons(all_lessons, og_default)
+
+    # pro
+    pr = read(os.path.join(SRC, "pro.html")).replace("{{HEAD}}", head("Edge Levels Pro — Live Zone Alerts and Trend Dashboard",
+        "Live alerts when price reaches a supply or demand zone, every zone graded S, A or B, and the full 0–10 trend dashboard. Join the founding members waitlist.",
+        SITE + "/pro", og_default))
+    pr = pr.replace("{{STATUS_LIST}}", "")
+    write("pro/index.html", chrome(pr))
 
     # privacy
     pv = read(os.path.join(SRC, "privacy.html")).replace("{{HEAD}}", head("Privacy Policy | Edge Levels",
@@ -1187,7 +1329,7 @@ def main():
 
     # sitemap + robots
     today = dt.date.today().isoformat()
-    urls = [(SITE + "/", today), (SITE + "/levels", today), (SITE + "/privacy", today)]
+    urls = [(SITE + "/", today), (SITE + "/levels", today), (SITE + "/pro", today), (SITE + "/privacy", today)]
     urls += [(SITE + L["url"], (L["updates"][-1]["date"] if L["updates"] else L["date"]).date().isoformat())
              for L in levels if not L["draft"]]
     if lessons:
