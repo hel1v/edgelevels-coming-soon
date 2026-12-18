@@ -158,108 +158,115 @@ function fit(cv){const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.c
 
 /* hero: simulated market. Ticks build each candle, levels appear and dissolve; only the Edge Levels stay */
 (()=>{const cv=document.getElementById('chart');if(!cv)return;const x=cv.getContext('2d');
- const TPC=16,TICK_MS=85,U=.11;
- const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
- const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1));
+ const TPC=48,TICK_MS=22;
  let W=0,H=0,cw=15,edge=0,acc=0,prev=performance.now(),run=false,visible=true;
- const S={c:[{o:100,h:100,l:100,c:100}],p:100,tp:100,os:0,vol:1,ph:null,q:[],t:0,d:1,zones:[],noise:[],lo:96,hi:104,baseA:0,zone:null};
-
- function story(){const d=S.d;
-  S.q.push({k:'leg',n:RI(8,12),dr:d*U*.2,vs:1},{k:'pull',n:RI(5,8),dr:-d*U*.17,vs:1},
-   {k:'base',n:RI(3,5),dr:0,vs:.55},{k:'impulse',n:RI(3,5),dr:d*U*.78,vs:1.35},
-   {k:'drift',n:RI(6,10),dr:d*U*.04,vs:1},{k:'return',n:RI(6,9),dr:0,vs:.95},{k:'react',n:RI(5,7),dr:d*U*.5,vs:1.15});
-  if(Math.random()<.4){S.d=-d;S.q.push({k:'chop',n:RI(4,7),dr:0,vs:1.1})}}
- function nextPhase(){
-  const old=S.ph,i=S.c.length-1;
-  if(old){
-   if(old.k==='base')S.baseB=i-1;
-   if(old.k==='impulse'){const seg=S.c.slice(S.baseA,S.baseB+1);if(seg.length){const dem=old.dir>0;
-     const top=dem?Math.max(...seg.map(k=>Math.max(k.o,k.c))):Math.max(...seg.map(k=>k.h));
-     const bot=dem?Math.min(...seg.map(k=>k.l)):Math.min(...seg.map(k=>Math.min(k.o,k.c)));
-     S.zone={top,bot,i0:S.baseA,dir:old.dir,born:performance.now(),held:0,dead:0};S.zones.push(S.zone)}}
-   if(old.k==='return'&&S.zone){S.zone.held=performance.now()}
-  }
-  if(!S.q.length)story();
-  const ph=S.q.shift();ph.left=ph.n*TPC;ph.dir=Math.sign(ph.dr)||S.d;
-  if(ph.k==='base')S.baseA=i;
-  if(ph.k==='return'||ph.k==='react')ph.dir=S.zone?S.zone.dir:S.d;
-  S.ph=ph}
- function step(){
-  if(!S.ph||S.ph.left<=0)nextPhase();
-  const ph=S.ph;let dr=ph.dr;
-  if(ph.k==='return'&&S.zone){const tg=S.zone.dir>0?S.zone.top-U*.4:S.zone.bot+U*.4;dr=(tg-S.tp)/Math.max(1,ph.left)}
-  S.vol=.92*S.vol+.08*(.5+Math.abs(gauss())*1.0);
-  // trend path + a mean-reverting wiggle on top: the wiggle is what draws real wicks
-  S.tp+=dr+gauss()*U*.72*ph.vs*S.vol;
-  S.os=S.os*.7+gauss()*U*1.35*ph.vs*S.vol;
-  S.p=S.tp+S.os;
-  const k=S.c[S.c.length-1];k.h=Math.max(k.h,S.p);k.l=Math.min(k.l,S.p);k.c=S.p;
-  ph.left--;S.t++;
-  if(S.t%TPC===0)close(k)}
- function close(k){
-  const n=S.c.length;
-  // zones broken by a close through them dissolve
-  S.zones.forEach(z=>{if(!z.dead&&(z.dir>0?k.c<z.bot-U*.3:k.c>z.top+U*.3))z.dead=performance.now()});
-  // ordinary swing levels: they show up, then dissolve
-  if(n>6&&Math.random()<.3){const r=S.c.slice(n-6,n);const hi=Math.random()<.5;
-   const v=hi?Math.max(...r.map(c=>c.h)):Math.min(...r.map(c=>c.l));const i=n-6+r.findIndex(c=>(hi?c.h:c.l)===v);
-   S.noise.push({v,i,born:performance.now()})}
-  S.c.push({o:S.p,h:S.p,l:S.p,c:S.p});
-  const keep=Math.ceil(W/cw)+30;if(S.c.length>keep){const cut=S.c.length-keep;S.c.splice(0,cut);
-   S.baseA-=cut;S.baseB-=cut;S.zones.forEach(z=>z.i0-=cut);S.noise.forEach(l=>l.i-=cut);
-   S.zones=S.zones.filter(z=>z.i0>-40);S.noise=S.noise.filter(l=>l.i>-10)}}
-
-
- function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);
-  cw=W<=700?14:W<1200?15:18;edge=W*(W<=700?.9:.78);
+ const S={c:[],p:100,t:0,zones:[],lo:0,hi:0};
+ let path=[],pos=0,dir=1,base=0,zone=null,cycle=0,offset=9;
+ // Relative closes for a base, a break of the prior swing, a retest and a response.
+ // Both directions and failed retests are part of the illustration.
+ function story(open,first){
+  const fail=cycle++%2===1;
+  if(!first)dir=Math.random()<.5?-1:1;
+  const unit=first?1:.88+Math.random()*.24;
+  const approach=first||Math.random()<.5?[2,5,4,7,5,2]:[4,3,6,5,6.5,2.5];
+  const breakout=first||Math.random()<.5?[5,10,12,11,13,12,9,9.6,7,4]:[3,9,8,11,10,11.5,10,6,7,3];
+  const closes=[...approach,.5,1.4,.8,...breakout,1,
+    ...(fail?[-2,-4,-3,-6]:[3,6,5,9])];
+  path=closes.map(v=>{
+   const end=open+dir*unit*(v+(first?0:(Math.random()-.5)*.45));
+   return {end,start:open};
+  });
+  path.forEach((bar,i)=>{
+   if(i)bar.start=path[i-1].end;
+   const wick=()=>unit*(.22+Math.random()*.85);
+   const side=Math.sign(bar.start-bar.end);
+   bar.points=[bar.start,bar.start+side*wick(),bar.start+(bar.end-bar.start)*.45,
+     bar.end-side*wick(),bar.end];
+  });
+  pos=0;
  }
- function seed(){const need=Math.ceil(edge/cw)+6;let guard=0;
-  while((S.c.length<need||S.zones.length<1)&&guard++<40000)step();
-  const v=S.c.slice(-need);S.lo=Math.min(...v.map(k=>k.l));S.hi=Math.max(...v.map(k=>k.h))}
-
+ function step(){
+  const k=S.c[S.c.length-1],bar=path[pos];
+  const t=(S.t%TPC+1)*4/TPC,j=Math.min(3,Math.floor(t));
+  const a=bar.points[j],b=bar.points[j+1],f=t-j;
+  S.p=k.c=a+(b-a)*f*f*(3-2*f);
+  k.h=Math.max(k.h,k.c);k.l=Math.min(k.l,k.c);
+  if(++S.t%TPC)return;
+  const now=performance.now();
+  if(pos===6)base=S.c.length-1;
+  if(pos===10){
+   const seg=S.c.slice(base,base+3);
+   const top=Math.max(...seg.map(c=>dir>0?Math.max(c.o,c.c):c.h));
+   const bot=Math.min(...seg.map(c=>dir>0?c.l:Math.min(c.o,c.c)));
+   if(zone&&!zone.dead)zone.dead=now;
+   zone={top,bot,i0:base,dir,born:now,held:0,dead:0};
+   S.zones.push(zone);
+  }
+  if(zone&&!zone.dead){
+   if(broken(k,zone))zone.dead=now;
+   else if(pos===20&&zone.dir===dir)zone.held=now;
+  }
+  S.c.push({o:S.p,h:S.p,l:S.p,c:S.p});
+  if(++pos===path.length)story(S.p,false);
+  if(S.c.length>180){S.c.shift();base--;S.zones.forEach(z=>z.i0--)}
+ }
+ function broken(k,z){return z.dir>0?k.c<z.bot:k.c>z.top}
+ function size(){
+  const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;
+  cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);
+  cw=W<=700?Math.min(17,W*.048):W<1200?15:18;edge=W*(W<=700 ? .91 : .78);
+ }
+ function seed(){
+  // Fill the desktop background, but always open on the same clear demand retest.
+  for(let i=0;i<140;i++){
+   const o=S.p;S.p+=Math.sin(i*.63)*1.2+Math.cos(i*.21)*.7;
+   S.c.push({o,c:S.p,h:Math.max(o,S.p)+.6,l:Math.min(o,S.p)-.6});
+  }
+  S.c.push({o:S.p,h:S.p,l:S.p,c:S.p});
+  story(S.p,true);
+  for(let i=0;i<TPC*18;i++)step();
+  zone.born-=1200;
+ }
  function draw(now){
   const frac=Math.min(1,((S.t%TPC)+acc/TICK_MS)/TPC);
   const N=S.c.length,X=i=>edge+(i-(N-1)-frac)*cw;
   // smooth auto-scale on what's visible
   let lo=1e9,hi=-1e9;for(let i=N-1;i>=0&&X(i)>-cw;i--){const k=S.c[i];if(k.l<lo)lo=k.l;if(k.h>hi)hi=k.h}
   S.zones.forEach(z=>{if(!z.dead&&X(z.i0)<W){lo=Math.min(lo,z.bot);hi=Math.max(hi,z.top)}});
-  const pad=(hi-lo)*.22+U;S.lo+=(lo-pad-S.lo)*.06;S.hi+=(hi+pad-S.hi)*.06;
-  const top=H*.16,bot=H*.86,Y=v=>top+(S.hi-v)/(S.hi-S.lo)*(bot-top);
+  const mobile=W<=700,pad=(hi-lo)*(mobile ? .035 : .18);
+  // Slide the label allowance between edges when the zone direction changes.
+  offset+=((zone.dir<0?32:9)-offset)*.09;
+  const top=mobile?offset:H*.16,bot=mobile?H-41+offset:H*.86;
+  if(!S.hi){S.lo=lo-pad;S.hi=hi+pad}
+  S.lo+=(lo-pad-S.lo)*.09;S.hi+=(hi+pad-S.hi)*.09;
+  const Y=v=>top+(S.hi-v)/(S.hi-S.lo)*(bot-top);
   x.clearRect(0,0,W,H);
   // Decorative chart, never display simulated quotes.
   x.lineWidth=1;x.font='600 10px Manrope,system-ui,sans-serif';x.textAlign='right';
   const span=S.hi-S.lo,stepV=Math.pow(10,Math.floor(Math.log10(span/5)));const st=span/stepV>8?stepV*2:stepV;
-  for(let v=Math.ceil(S.lo/st)*st;v<S.hi;v+=st){const y=Y(v);x.strokeStyle='rgba(169,182,198,.05)';x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();
+  for(let v=Math.ceil(S.lo/st)*st;v<S.hi;v+=st){const y=Y(v);x.strokeStyle='rgba(169,182,198,.033)';x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();
   }
-  // ordinary levels: they appear, then retract and dissolve; only Edge Levels stay
-  x.setLineDash([4,6]);x.lineWidth=1;
-  S.noise=S.noise.filter(l=>{const a=(now-l.born)/1000;if(a>4.6)return false;
-   const y=Y(l.v),x0=X(l.i),full=W-x0;let len,al;
-   if(a<.7){len=full*(a/.7);al=a/.7}else if(a<1.9){len=full;al=1}else{const f=(a-1.9)/2.7;len=full*(1-f);al=1-f}
-   x.strokeStyle=`rgba(169,182,198,${.5*al})`;x.beginPath();x.moveTo(x0,y);x.lineTo(x0+len,y);x.stroke();
-   x.fillStyle=`rgba(169,182,198,${.55*al})`;x.beginPath();x.arc(x0,y,2,0,7);x.fill();return true});
-  x.setLineDash([]);
   // Edge Levels: drawn in with a sweep, glow when price reacts, fade when broken
-  const live=S.zones.filter(z=>!z.dead);live.slice(0,-2).forEach(z=>z.dead=now);const last=live[live.length-1];
+  const last=zone.dead?null:zone;
   S.zones=S.zones.filter(z=>!z.dead||now-z.dead<1700);
   S.zones.forEach(z=>{const age=(now-z.born)/1000,dead=z.dead?(now-z.dead)/1000:0;
    let al=Math.min(1,age/.5)*(z.dead?Math.max(0,1-dead/1.6):1)*(z===last?1:.45);if(al<=0)return;
    const col=z.dir>0?'130,220,193':'237,147,158',x0=X(z.i0)-cw/2,y0=Y(z.top),y1=Y(z.bot);
    const xe=x0+(W-x0)*Math.min(1,age/.9);
    const pulse=z.held?Math.max(0,1-(now-z.held)/1800):0;
-   const g=x.createLinearGradient(x0,0,W,0);g.addColorStop(0,`rgba(${col},${(.16+pulse*.2)*al})`);g.addColorStop(1,`rgba(${col},${(.05+pulse*.12)*al})`);
+   const g=x.createLinearGradient(x0,0,W,0);g.addColorStop(0,`rgba(${col},${(.23+pulse*.2)*al})`);g.addColorStop(1,`rgba(${col},${(.12+pulse*.12)*al})`);
    x.fillStyle=g;x.fillRect(x0,y0,xe-x0,y1-y0);
    x.save();if(pulse>0){x.shadowColor=`rgba(${col},${.9*pulse*al})`;x.shadowBlur=18*pulse}
-   x.strokeStyle=`rgba(${col},${(.6+pulse*.4)*al})`;x.lineWidth=1.3+pulse;
+   x.strokeStyle=`rgba(${col},${(.76+pulse*.24)*al})`;x.lineWidth=1.3+pulse;
    [y0,y1].forEach(y=>{x.beginPath();x.moveTo(x0,y);x.lineTo(xe,y);x.stroke()});x.restore();
    if(z===last&&age>.9){const t=z.held?'EDGE LEVEL ✓':'EDGE LEVEL';x.font='800 11px Manrope,system-ui,sans-serif';
-    const tw=x.measureText(t).width+22,lx=Math.min(edge+cw*2.4,W-(W<=700?14:80)-tw),ly=Math.max(top-26,Math.min(bot-4,z.dir>0?y1+9:y0-31));
+    const tw=x.measureText(t).width+22,lx=Math.min(edge+cw*2.4,W-(W<=700?14:80)-tw),ly=Math.max(2,Math.min(H-24,z.dir>0?y1+7:y0-29));
     x.fillStyle=`rgba(9,14,23,${.9*al})`;x.strokeStyle=`rgba(${col},${(.65+pulse*.35)*al})`;x.lineWidth=1;
     x.beginPath();x.roundRect(lx,ly,tw,22,11);x.fill();x.stroke();
     x.fillStyle=`rgba(${col},${al})`;x.textAlign='center';x.fillText(t,lx+tw/2,ly+15);x.textAlign='right'}});
   // candles: bright at the live edge, fading into the past
   for(let i=0;i<N;i++){const xi=X(i);if(xi<-cw||xi>W+cw)continue;const k=S.c[i],up=k.c>=k.o;
-   const f=Math.max(0,Math.min(1,xi/edge)),al=.12+.88*Math.pow(f,1.7);
+   const f=Math.max(0,Math.min(1,xi/edge)),al=mobile ? .35+.65*f : .12+.88*Math.pow(f,1.7);
    x.globalAlpha=al;x.strokeStyle=x.fillStyle=up?'#82DCC1':'#ED939E';x.lineWidth=Math.max(1,cw*.1);
    const yt=Y(Math.max(k.o,k.c)),yb=Y(Math.min(k.o,k.c)),bh=Math.max(1.2,yb-yt);
    x.beginPath();x.moveTo(xi,Y(k.h));x.lineTo(xi,yt);x.moveTo(xi,yt+bh);x.lineTo(xi,Y(k.l));x.stroke();
@@ -278,7 +285,7 @@ function fit(cv){const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.c
  function start(){if(run||reduce)return;run=true;prev=performance.now();frame=requestAnimationFrame(loop)}
  function stop(){run=false;cancelAnimationFrame(frame)}
  size();seed();draw(performance.now());
- addEventListener('resize',()=>{size();draw(performance.now())});
+ addEventListener('resize',()=>{size();S.hi=0;draw(performance.now())});
  new IntersectionObserver(es=>{visible=es[0].isIntersecting;visible&&!document.hidden?start():stop()}).observe(cv);
  document.addEventListener('visibilitychange',()=>{!document.hidden&&visible?start():stop()});
  document.fonts&&document.fonts.ready.then(()=>draw(performance.now()));

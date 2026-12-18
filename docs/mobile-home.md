@@ -50,3 +50,9 @@ A pedido do proprietário, a abertura ficou sem a legenda do gráfico e o contro
 - A home usa os cinco itens de CRITERIA e CHECK_TIPS em um carrossel circular, com texto sempre visível no cartão central. Sem JS, os cinco ficam em lista. O gesto horizontal usa Pointer Events e preserva rolagem vertical e zoom. Há setas, teclado, toque nas laterais e suporte a movimento reduzido.
 - Em src/index.html os dois alertas SVG de Live alerts têm mais espaço interno. Conferir a margem do texto após mudanças de fonte.
 - Teste local no Chromium em 320, 360, 390, 768 e 1366 px. Conferir a volta 1 ↔ 5, ambas as prévias e a largura dos textos SVG após carregar fontes.
+
+## 18 dez 2026 · Gráfico de abertura
+
+- Em src/index.html a ilustração começa perto do primeiro retorno à demanda. Alterna exemplos de reação e rompimento, com variações de direção, aproximação, impulso e pavios. A sequência é sintética e independente do feed, estatísticas e critérios de produção.
+- A escala móvel usa a faixa existente, com margem reservada à etiqueta, espaçamento maior entre candles e contraste mais forte. Removidas as linhas aleatórias. A zona já aparece na primeira renderização, inclusive com movimento reduzido.
+- QA em Chromium de 320 a 1366 px, com revisão visual da abertura, retorno e reação. Verificar também troca oferta/demanda e desaparecimento da zona após fechamento além do limite. Localmente a busca de vídeos externos foi desativada.

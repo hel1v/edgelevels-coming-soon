@@ -598,7 +598,7 @@ section[id]{scroll-margin-top:84px}
  .hero .logo-big{display:none}
 
  .hero::before{background:radial-gradient(ellipse 95% 34% at 50% 26%,rgba(9,14,23,.9) 0%,rgba(9,14,23,.55) 62%,rgba(9,14,23,0) 100%),linear-gradient(rgba(9,14,23,.75),transparent 12%)}
- .hero::after{height:12%}
+ .hero::after{height:4%}
  .scroll{border:0;width:30px;height:30px;bottom:18px;border-radius:0}
  .scroll::after{top:6px;left:50%;width:11px;height:11px;margin-left:-6px;border-radius:0;background:none;border-right:2px solid var(--mint);border-bottom:2px solid var(--mint);transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
  /* a real, tappable way home on inner pages */
